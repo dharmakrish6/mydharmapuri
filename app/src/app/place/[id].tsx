@@ -24,7 +24,9 @@ import { placeSeo } from '@/lib/seo';
 import { placePath, type Place } from '@/lib/types';
 import { Badge, PressableScale } from '@/components/ui';
 import { CATEGORY_BY_KEY, areaSlug } from '@/lib/categories';
+import { useJobs } from '@/lib/jobs';
 import { usePlaces } from '@/lib/places';
+import { JobCard } from '@/components/JobCard';
 import { radius, shadow, space, useTheme } from '@/theme';
 
 const HERO = 300;
@@ -39,6 +41,7 @@ export default function PlaceScreen() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { byId, places, loading, lookup, resolved, recordView, track } = usePlaces();
+  const { jobs } = useJobs();
   const place = byId(id);
   const scrollY = useSharedValue(0);
 
@@ -181,6 +184,14 @@ export default function PlaceScreen() {
                 <Text style={[styles.blockTitle, { color: c.ink }]}>How to reach</Text>
                 <Text style={[styles.body, { color: c.ink }]}>{place.howToReach}</Text>
               </Animated.View>
+            )}
+            {jobs.some((j) => j.placeId === place.id) && (
+              <View style={styles.block}>
+                <Text style={[styles.blockTitle, { color: c.ink }]}>Hiring now</Text>
+                <View style={{ gap: space.md }}>
+                  {jobs.filter((j) => j.placeId === place.id).map((j) => <JobCard key={j.id} job={j} />)}
+                </View>
+              </View>
             )}
             {!!(place.image?.credit || place.image?.license) && (
               <Text style={[styles.credit, { color: c.muted }]}>{[place.image.credit, place.image.license].filter(Boolean).join(' · ')}</Text>

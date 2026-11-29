@@ -20,6 +20,7 @@ import { Seo } from '@/components/Seo';
 import { HOME_SEO } from '@/lib/seo';
 import { PressableScale, SectionTitle } from '@/components/ui';
 import { GRID_CATEGORIES, TALUKS, areaSlug } from '@/lib/categories';
+import { useJobs } from '@/lib/jobs';
 import { usePlaces } from '@/lib/places';
 import { radius, shadow, space, useInBrowser, useTheme } from '@/theme';
 
@@ -32,6 +33,7 @@ export default function Home() {
   const windowWidth = useWindowDimensions().width;
   const width = useInBrowser() ? windowWidth : 0;
   const { places, popular, offline } = usePlaces();
+  const { jobs } = useJobs();
   const scrollY = useSharedValue(0);
 
   const counts = useMemo(() => {
@@ -189,10 +191,26 @@ export default function Home() {
                 <View style={styles.soonPill}><Text style={styles.soonPillText}>NEW</Text></View>
                 <Text style={styles.promoTitle}>Urban Services</Text>
                 <Text style={styles.promoBody}>
-                  {counts.services ? `${counts.services} providers · ` : ''}Two-wheeler mechanics, RO water purifier service and more on the way.
+                  {counts.services ? `${counts.services} providers · ` : ''}Gyms, beauty parlours, two-wheeler mechanics, RO service and more.
                 </Text>
               </View>
               <Ionicons name="arrow-forward-circle" size={36} color="#fff" />
+            </LinearGradient>
+          </PressableScale>
+        </Animated.View>
+
+        {/* Jobs */}
+        <Animated.View entering={FadeInDown.delay(330).duration(500)} style={styles.section}>
+          <PressableScale href="/jobs" scaleTo={0.98}>
+            <LinearGradient colors={[c.sky, c.violet]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.promo, shadow(c, 2)]}>
+              <View style={{ flex: 1, gap: 6 }}>
+                <View style={styles.soonPill}><Text style={styles.soonPillText}>NEW</Text></View>
+                <Text style={styles.promoTitle}>Jobs in Dharmapuri</Text>
+                <Text style={styles.promoBody}>
+                  {jobs.length ? `${jobs.length} openings · ` : ''}Find work at local businesses, or post a job for your business, free.
+                </Text>
+              </View>
+              <Ionicons name="briefcase" size={34} color="#fff" />
             </LinearGradient>
           </PressableScale>
         </Animated.View>

@@ -14,7 +14,7 @@ export const CATEGORIES = [
 ] as const;
 
 /** Urban service types (keep in sync with SERVICE_TYPES in app/src/lib/categories.ts). */
-export const SERVICE_TYPES = ['Two-wheeler mechanic', 'RO water purifier service'] as const;
+export const SERVICE_TYPES = ['Two-wheeler mechanic', 'RO water purifier service', 'Gym', 'Beauty parlour'] as const;
 
 export type CategoryKey = (typeof CATEGORIES)[number]['key'];
 export const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])) as Record<CategoryKey, string>;
@@ -125,4 +125,25 @@ export interface TrafficDay {
   webVisits?: number;
   appViews?: number;
   appVisits?: number;
+}
+
+// ---------- Jobs (/jobs/{slug}; see app/src/lib/jobs.tsx) ----------
+export type JobStatus = 'pending' | 'approved' | 'rejected' | 'closed';
+export interface Job {
+  id: string;
+  title: string;
+  businessName: string;
+  placeId: string | null;
+  taluk: string;
+  address: string | null;
+  jobType: string;
+  salary: string | null;
+  openings: number | null;
+  description: string;
+  phone: string;
+  status: JobStatus;
+  expiresOn: string;
+  postedBy: { uid: string; name: string | null; email: string | null } | null;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
 }

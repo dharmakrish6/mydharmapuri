@@ -14,7 +14,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import type { Payment, Place, PlaceDraft, PlaceStats, PlaceStatus, StatKey, TrafficDay } from './types';
+import type { Payment, Place, PlaceDraft, Job, JobStatus, PlaceStats, PlaceStatus, StatKey, TrafficDay } from './types';
 
 // ---------- Dates (all in India time) ----------
 
@@ -278,4 +278,34 @@ export async function recordPayment(
 
 export async function removePayment(id: string) {
   await deleteDoc(doc(db!, 'payments', id));
+}
+
+// ---------- Jobs ----------
+
+/** Every job post (any status), live. */
+export function useJobs() {
+  const [state, setState] = useState<{ jobs: Job[]; loading: boolean; error: string | null }>({ jobs: [], loading: true, error: null });
+  useEffect(() => {
+    if (!db) return;
+    return onSnapshot(
+      collection(db, 'jobs'),
+      (snap) => setState({ jobs: snap.docs.map((d) => ({ ...(d.data() as Omit<Job, 'id'>), id: d.id })), loading: false, error: null }),
+      (err) => setState({ jobs: [], loading: false, error: err.message }),
+    );
+  }, []);
+  return state;
+}
+
+export async function setJobStatus(id: string, status: JobStatus) {
+  await updateDoc(doc(db!, 'jobs', id), { status, updatedAt: serverTimestamp() });
+}
+
+/** Keep a post up for `days` more days from today. */
+export async function extendJob(id: string, days = 30) {
+  const until = new Date(Date.now() + 330 * 60_000 + days * 86_400_000).toISOString().slice(0, 10);
+  await updateDoc(doc(db!, 'jobs', id), { expiresOn: until, updatedAt: serverTimestamp() });
+}
+
+export async function removeJob(id: string) {
+  await deleteDoc(doc(db!, 'jobs', id));
 }

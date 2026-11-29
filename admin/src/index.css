@@ -248,3 +248,12 @@ tr.on td { background: color-mix(in srgb, var(--leaf) 10%, transparent); }
 .image-field .grow { flex: 1; min-width: 14rem; }
 label.btn { cursor: pointer; }
 label.btn.disabled { opacity: 0.6; pointer-events: none; }
+
+/* Jobs tab */
+.job-list { display: grid; gap: 1rem; }
+.job-head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+.job-head h3 { margin: 0 0 0.2rem; }
+.job-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0.75rem 0; font-size: 0.9rem; }
+.job-facts dt { color: var(--muted); }
+.job-facts dd { margin: 0; }
+.job-desc { white-space: pre-wrap; margin: 0 0 0.75rem; }

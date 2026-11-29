@@ -22,7 +22,6 @@ const COMING = [
   ['❄️', 'AC & appliance repair'],
   ['💻', 'Computer & mobile repair'],
   ['🚗', 'Car mechanics'],
-  ['💇', 'Beauty & salon'],
   ['🧹', 'Cleaning & pest control'],
   ['🎉', 'Events & wedding'],
   ['🚚', 'Packers & movers'],

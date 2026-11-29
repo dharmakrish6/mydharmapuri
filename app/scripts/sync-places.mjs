@@ -80,3 +80,39 @@ try {
 } catch (err) {
   console.warn(`sync-places: could not read Firestore (${err.message}) — keeping the existing snapshot.`);
 }
+
+// ---------- Jobs: open (approved, not expired) posts, for pre-rendered job pages ----------
+const jobsPath = join(root, 'src', 'data', 'jobs.seed.json');
+const JOB_KEEP = ['title', 'businessName', 'placeId', 'taluk', 'address', 'jobType', 'salary', 'openings', 'description', 'phone', 'status', 'expiresOn'];
+try {
+  const res = await fetch(
+    `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:runQuery?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'jobs' }],
+          where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'approved' } } },
+        },
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+  const jobs = (await res.json())
+    .filter((r) => r.document)
+    .map(({ document: d }) => {
+      const data = decode({ mapValue: { fields: d.fields } });
+      const job = { id: d.name.split('/').pop() };
+      for (const k of JOB_KEEP) job[k] = data[k] ?? null;
+      job.postedAt = data.createdAt ?? d.createTime; // who posted it is never shipped
+      return job;
+    })
+    .filter((j) => j.expiresOn >= today)
+    .sort((a, b) => b.postedAt.localeCompare(a.postedAt));
+  writeFileSync(jobsPath, `${JSON.stringify(jobs, null, 2)}\n`);
+  console.log(`sync-places: wrote ${jobs.length} open jobs from Firestore.`);
+} catch (err) {
+  console.warn(`sync-places: could not read jobs (${err.message}) — keeping the existing snapshot.`);
+}

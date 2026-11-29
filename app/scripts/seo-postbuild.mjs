@@ -106,6 +106,7 @@ console.log(`seo: head tags written to ${tagged} pages (${directImage.size} dire
 // categories and content (home and other standalone pages).
 
 const places = JSON.parse(readFileSync(join(root, 'src', 'data', 'places.seed.json'), 'utf8'));
+const jobs = JSON.parse(readFileSync(join(root, 'src', 'data', 'jobs.seed.json'), 'utf8'));
 const today = new Date().toISOString().slice(0, 10);
 const day = (iso) => (iso ? String(iso).slice(0, 10) : today);
 const latest = (list) => list.reduce((m, p) => (day(p.updatedAt) > m ? day(p.updatedAt) : m), '2000-01-01');
@@ -127,8 +128,10 @@ const sitemaps = {
   'sitemap-content.xml': [
     { loc: '/', lastmod: latest(places), changefreq: 'daily', priority: '1.0' },
     { loc: '/urban-services', lastmod: today, changefreq: 'monthly', priority: '0.3' },
+    { loc: '/jobs', lastmod: today, changefreq: 'daily', priority: '0.7' },
     { loc: '/terms', lastmod: '2026-11-13', changefreq: 'yearly', priority: '0.2' },
-  ].filter((u) => u.loc === '/' || existsSync(join(dist, `${u.loc.slice(1)}.html`))),
+    ...jobs.map((j) => ({ loc: `/jobs/${j.id}`, lastmod: day(j.postedAt), changefreq: 'weekly', priority: '0.6' })),
+  ].filter((u) => u.loc === '/' || existsSync(join(dist, `${u.loc.slice(1)}.html`)) || existsSync(join(dist, u.loc.slice(1), 'index.html'))),
 };
 
 const urlXml = (u) => [

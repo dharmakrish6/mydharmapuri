@@ -25,7 +25,7 @@ export interface CategoryMeta {
  * Urban services offered so far — the sub-types of the `services` category. Add new ones here
  * (and in admin/src/types.ts SERVICE_TYPES); the Urban Services page shows a section per type.
  */
-export const SERVICE_TYPES = ['Two-wheeler mechanic', 'RO water purifier service'] as const;
+export const SERVICE_TYPES = ['Two-wheeler mechanic', 'RO water purifier service', 'Gym', 'Beauty parlour'] as const;
 
 // Ordered by everyday interest — this is the order shown across the app.
 export const CATEGORIES: CategoryMeta[] = [

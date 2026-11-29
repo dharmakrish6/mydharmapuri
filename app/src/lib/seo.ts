@@ -1,5 +1,6 @@
 import { SITE_URL, breadcrumbs, type PageSeo } from '@/components/Seo';
 import { CATEGORIES, CATEGORY_BY_KEY, TALUKS, areaSlug } from './categories';
+import { jobPath, type Job } from './jobs';
 import { placePath, type CategoryKey, type Place } from './types';
 
 /** schema.org type per category, for Google rich results. */
@@ -183,7 +184,9 @@ export const SUBMIT_SEO: PageSeo = {
 export function urbanSeo(places: Place[]): PageSeo {
   const path = '/urban-services';
   const types = [...new Set(places.map((p) => p.subcategory).filter(Boolean))] as string[];
-  const list = types.length ? types.join(', ').toLowerCase() : 'local service providers';
+  // Lower-case all but the first letter, leaving acronyms like "RO" alone.
+  const lower = (t: string) => t.replace(/\b([A-Z])([a-z])/g, (_, a: string, b: string) => a.toLowerCase() + b);
+  const list = types.length ? types.map(lower).join(', ') : 'local service providers';
   return {
     title: `Urban Services in Dharmapuri – ${list.replace(/^./, (c) => c.toUpperCase())}`,
     description: `${places.length || 'Local'} service providers in Dharmapuri district: ${list}. Phone numbers, addresses and directions on MyDharmapuri.`,
@@ -208,5 +211,89 @@ export const NOT_FOUND_SEO: PageSeo = {
   title: 'Page not found – MyDharmapuri',
   description: "This page doesn't exist on MyDharmapuri.",
   path: '/404',
+  noindex: true,
+};
+
+// ---------- Jobs ----------
+
+export function jobsSeo(jobs: Job[]): PageSeo {
+  const path = '/jobs';
+  return {
+    title: `Jobs in Dharmapuri – ${jobs.length ? `${jobs.length} openings` : 'local job openings'} from local businesses`,
+    description: `Latest job vacancies in Dharmapuri district from shops, salons, gyms, hospitals and other local businesses. Call or WhatsApp the employer directly. Businesses can post openings free.`,
+    path,
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'Jobs in Dharmapuri',
+        url: `${SITE_URL}${path}`,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: jobs.length,
+          itemListElement: jobs.slice(0, 50).map((j, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE_URL}${jobPath(j)}`, name: j.title })),
+        },
+      },
+      breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Jobs', path }]),
+    ],
+  };
+}
+
+const EMPLOYMENT_TYPE: Record<Job['jobType'], string> = {
+  'Full-time': 'FULL_TIME', 'Part-time': 'PART_TIME', Contract: 'CONTRACTOR', Internship: 'INTERN',
+};
+
+/** A job page, with schema.org JobPosting so it can appear in Google's job search. */
+export function jobSeo(job: Job, place?: Place): PageSeo {
+  const path = jobPath(job);
+  const where = job.taluk === 'Dharmapuri' ? 'Dharmapuri' : `${job.taluk}, Dharmapuri`;
+  const title = `${job.title} job at ${job.businessName}, ${where}`;
+  const description = [
+    `${job.businessName} is hiring: ${job.title} (${job.jobType.toLowerCase()}) in ${where}.`,
+    job.salary && `Salary: ${job.salary}.`,
+    job.description,
+  ].filter(Boolean).join(' ');
+  return {
+    title,
+    description,
+    path,
+    image: place?.image?.url ?? null,
+    noindex: job.status !== 'approved',
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'JobPosting',
+        title: job.title,
+        description: job.description.replace(/\n/g, '<br>'),
+        datePosted: job.postedAt.slice(0, 10),
+        validThrough: `${job.expiresOn}T23:59:59+05:30`,
+        employmentType: EMPLOYMENT_TYPE[job.jobType],
+        hiringOrganization: {
+          '@type': 'Organization',
+          name: job.businessName,
+          ...(place && { sameAs: `${SITE_URL}${placePath(place)}` }),
+        },
+        jobLocation: {
+          '@type': 'Place',
+          address: {
+            '@type': 'PostalAddress',
+            ...(job.address && { streetAddress: job.address }),
+            addressLocality: job.taluk,
+            addressRegion: 'Tamil Nadu',
+            addressCountry: 'IN',
+          },
+        },
+        ...(job.openings && { totalJobOpenings: job.openings }),
+        directApply: false,
+      },
+      breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Jobs', path: '/jobs' }, { name: job.title, path }]),
+    ],
+  };
+}
+
+export const POST_JOB_SEO: PageSeo = {
+  title: 'Post a job – MyDharmapuri',
+  description: 'Post a job opening for your Dharmapuri business, free.',
+  path: '/jobs/new',
   noindex: true,
 };

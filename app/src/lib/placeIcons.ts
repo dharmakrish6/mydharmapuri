@@ -60,6 +60,8 @@ const BY_SUBCATEGORY: Record<CategoryKey, Record<string, ArtIcon> & { default: A
     default: 'handyman',
     'Two-wheeler mechanic': 'two-wheeler',
     'RO water purifier service': 'water-drop',
+    Gym: 'fitness-center',
+    'Beauty parlour': 'face-retouching-natural',
   },
   government_offices: {
     default: 'account-balance',
