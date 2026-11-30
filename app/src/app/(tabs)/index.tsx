@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { FlatList, Image, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -20,19 +20,19 @@ import { Seo } from '@/components/Seo';
 import { HOME_SEO } from '@/lib/seo';
 import { PressableScale, SectionTitle } from '@/components/ui';
 import { GRID_CATEGORIES, TALUKS, areaSlug } from '@/lib/categories';
+import { Grid } from '@/components/Grid';
+import { useWideWeb } from '@/components/TopNav';
 import { useJobs } from '@/lib/jobs';
+import { useLayout } from '@/lib/layout';
 import { usePlaces } from '@/lib/places';
 import { useProperties } from '@/lib/property';
-import { radius, shadow, space, useInBrowser, useTheme } from '@/theme';
+import { radius, shadow, space, useTheme } from '@/theme';
 
 const MAX_WIDTH = 1100;
 
 export default function Home() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  // Pre-rendered HTML has no window size; use it only after hydration so the first render matches.
-  const windowWidth = useWindowDimensions().width;
-  const width = useInBrowser() ? windowWidth : 0;
   const { places, popular, offline } = usePlaces();
   const { jobs } = useJobs();
   const { properties } = useProperties();
@@ -55,10 +55,8 @@ export default function Home() {
   }));
 
   // Wide browser windows already show the logo in the top navigation bar.
-  const wideWeb = Platform.OS === 'web' && width >= 900;
-  const contentWidth = Math.min(width, MAX_WIDTH);
-  const columns = contentWidth >= 900 ? 8 : 4;
-  const tileSize = (contentWidth - space.lg * 2 - space.md * (columns - 1)) / columns;
+  const wideWeb = useWideWeb();
+  const layout = useLayout();
 
   return (
     <Animated.ScrollView
@@ -104,7 +102,7 @@ export default function Home() {
             <Animated.Text entering={FadeInDown.delay(80).duration(600)} style={styles.heroKicker}>
               JOBS · SERVICES · REAL ESTATE · PLACES
             </Animated.Text>
-            <Animated.Text entering={FadeInDown.delay(140).duration(600)} style={styles.heroTitle}>
+            <Animated.Text entering={FadeInDown.delay(140).duration(600)} style={[styles.heroTitle, { fontSize: layout.pick({ xs: 36, sm: 44, md: 54, lg: 60 }), lineHeight: layout.pick({ xs: 40, sm: 48, md: 58, lg: 64 }) }]}>
               Discover{'\n'}Dharmapuri
             </Animated.Text>
             <Animated.Text entering={FadeInDown.delay(200).duration(600)} style={styles.heroSub}>
@@ -129,54 +127,47 @@ export default function Home() {
           </View>
         )}
 
-        {/* Jobs + Urban Services first: what people come back for most */}
-        <View style={styles.features}>
-          <Feature
-            href="/jobs"
-            colors={[c.sky, c.violet]}
-            icon="briefcase"
-            title="Jobs"
-            count={jobs.length ? `${jobs.length} opening${jobs.length === 1 ? '' : 's'}` : 'New'}
-            body={jobs.length ? 'Find work at local businesses' : 'Hiring? Post a job free'}
-            delay={60}
-          />
-          <Feature
-            href="/urban-services"
-            colors={[c.teal, '#1f5a3a']}
-            icon="construct"
-            title="Urban Services"
-            count={`${counts.services ?? 0} providers`}
-            body="Gyms, parlours, mechanics, RO service"
-            delay={120}
-          />
-        </View>
-        <View style={[styles.features, { marginTop: -space.xxl + space.md }]}>
-          <Feature
-            href="/real-estate"
-            colors={[c.orange, c.rose]}
-            icon="home"
-            title="Real Estate · direct from owners"
-            count={properties.length ? `${properties.length} propert${properties.length === 1 ? 'y' : 'ies'}` : 'New · no brokers'}
-            body="Houses, plots and land for sale or rent. Owners post free — call them directly."
-            delay={180}
-            wide
-          />
-        </View>
+        {/* Jobs, Urban Services and Real Estate first: what people come back for most.
+            Wide screens: one row of three · phones: two side by side + Real Estate full width · small phones: stacked. */}
+        {(() => {
+          const jobsCard = (
+            <Feature key="jobs" href="/jobs" colors={[c.sky, c.violet]} icon="briefcase" title="Jobs"
+              count={jobs.length ? `${jobs.length} opening${jobs.length === 1 ? '' : 's'}` : 'New'}
+              body={jobs.length ? 'Find work at local businesses' : 'Hiring? Post a job free'} delay={60} />
+          );
+          const servicesCard = (
+            <Feature key="services" href="/urban-services" colors={[c.teal, '#1f5a3a']} icon="construct" title="Urban Services"
+              count={`${counts.services ?? 0} providers`} body="Gyms, parlours, mechanics, RO service" delay={120} />
+          );
+          const estateCard = (
+            <Feature key="estate" href="/real-estate" colors={[c.orange, c.rose]} icon="home"
+              title={layout.isWide ? 'Real Estate' : 'Real Estate · direct from owners'}
+              count={properties.length ? `${properties.length} propert${properties.length === 1 ? 'y' : 'ies'}` : 'New · no brokers'}
+              body={layout.isWide ? 'Houses, plots and land from owners — no brokers' : 'Houses, plots and land for sale or rent. Owners post free — call them directly.'}
+              delay={180} wide={!layout.isWide} />
+          );
+          if (layout.isWide) return <View style={styles.features}>{jobsCard}{servicesCard}{estateCard}</View>;
+          if (layout.size === 'xs') return <View style={[styles.features, { flexDirection: 'column' }]}>{jobsCard}{servicesCard}{estateCard}</View>;
+          return (
+            <>
+              <View style={[styles.features, { marginBottom: space.md }]}>{jobsCard}{servicesCard}</View>
+              <View style={styles.features}>{estateCard}</View>
+            </>
+          );
+        })()}
 
         {/* Categories */}
         <SectionTitle title="Explore places" />
-        <View style={styles.grid}>
+        {/* 8 tiles: 8 per row on wide screens, 4 on phones — always whole rows. */}
+        <Grid minItemWidth={layout.isPhone ? 64 : 92} allowed={[8, 4]} initialColumns={4} rowGap={space.lg}>
           {GRID_CATEGORIES.map((cat, i) => {
             const tint = c[cat.color];
             return (
               <Animated.View key={cat.key} entering={FadeInDown.delay(80 + i * 45).springify().damping(16)}>
-                <PressableScale
-                  href={`/category/${cat.key}`}
-                  accessibilityLabel={cat.label}
-                  style={[styles.tile, { width: tileSize }]}
-                >
-                  <LinearGradient colors={[tint, tint + 'b3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tileIcon, shadow(c)]}>
-                    <Ionicons name={cat.icon} size={24} color="#fff" />
+                <PressableScale href={`/category/${cat.key}`} accessibilityLabel={cat.label} style={styles.tile}>
+                  <LinearGradient colors={[tint, tint + 'b3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                    style={[styles.tileIcon, layout.isWide && { width: 68, height: 68, borderRadius: 22 }, shadow(c)]}>
+                    <Ionicons name={cat.icon} size={layout.isWide ? 28 : 24} color="#fff" />
                   </LinearGradient>
                   <Text style={[styles.tileLabel, { color: c.ink }]} numberOfLines={1}>{cat.short}</Text>
                   <Text style={[styles.tileCount, { color: c.muted }]}>{counts[cat.key] ?? 0}</Text>
@@ -184,7 +175,7 @@ export default function Home() {
               </Animated.View>
             );
           })}
-        </View>
+        </Grid>
 
         {/* Frequently looked up */}
         {popular.length > 0 && (

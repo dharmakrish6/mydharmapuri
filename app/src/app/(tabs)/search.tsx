@@ -12,6 +12,7 @@ import { EmptyState, SearchField } from '@/components/ui';
 import { CATEGORIES } from '@/lib/categories';
 import { usePlaces } from '@/lib/places';
 import { matches } from '@/lib/search';
+import { useCardColumns } from '@/lib/layout';
 import { space, useTheme } from '@/theme';
 
 const ORDER = Object.fromEntries(CATEGORIES.map((c, i) => [c.key, i]));
@@ -22,6 +23,7 @@ export default function SearchScreen() {
   const { places } = usePlaces();
   const params = useLocalSearchParams<{ q?: string }>();
   const [q, setQ] = useState(() => (typeof params.q === 'string' ? params.q : ''));
+  const { cols, itemWidth } = useCardColumns(space.md, space.lg);
 
   const results = useMemo(() => {
     if (q.trim().length < 2) return [];
@@ -35,6 +37,9 @@ export default function SearchScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Seo {...SEARCH_SEO} />
       <Animated.FlatList
+        key={`cols-${cols}`}
+        numColumns={cols}
+        columnWrapperStyle={cols > 1 ? styles.columns : undefined}
         data={results}
         keyExtractor={(p) => p.id}
         keyboardShouldPersistTaps="handled"
@@ -49,7 +54,7 @@ export default function SearchScreen() {
         }
         ListFooterComponent={results.length > 0 ? <AdBanner /> : undefined}
         renderItem={({ item, index }) => (
-          <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * 35).duration(300)} style={styles.item}>
+          <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * 35).duration(300)} style={cols > 1 ? { width: itemWidth, marginTop: space.md } : styles.item}>
             <PlaceCard place={item} />
           </Animated.View>
         )}
@@ -65,5 +70,6 @@ export default function SearchScreen() {
 
 const styles = StyleSheet.create({
   item: { paddingHorizontal: space.lg, marginTop: space.md, width: '100%', maxWidth: 1100, alignSelf: 'center' },
+  columns: { gap: space.md, paddingHorizontal: space.lg, width: '100%', maxWidth: 1100, alignSelf: 'center' },
   hint: { textAlign: 'center', marginTop: space.xxl, fontSize: 14, paddingHorizontal: space.xl },
 });

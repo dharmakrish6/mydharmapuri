@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { CATEGORY_BY_KEY } from '@/lib/categories';
 import { placePath, type Place } from '@/lib/types';
+import { useLayout } from '@/lib/layout';
 import { radius, shadow, space, useTheme } from '@/theme';
 import { PlaceArt } from './PlaceArt';
 import { PressableScale } from './ui';
@@ -57,11 +58,12 @@ export function FeaturedCard({ place }: { place: Place }) {
   const { c } = useTheme();
   const meta = CATEGORY_BY_KEY[place.category];
   const tint = c[meta.color];
+  const { pick } = useLayout();
   return (
     <PressableScale
       href={placePath(place)}
       accessibilityLabel={place.name}
-      style={[styles.featured, shadow(c, 2)]}
+      style={[styles.featured, { width: pick({ xs: 176, sm: 200, md: 230, lg: 250 }), height: pick({ xs: 210, sm: 230, md: 260, lg: 280 }) }, shadow(c, 2)]}
     >
       <LinearGradient colors={[tint, tint + 'cc', '#00000066']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       {place.image ? (

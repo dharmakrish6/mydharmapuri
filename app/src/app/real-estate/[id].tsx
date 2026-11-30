@@ -13,6 +13,7 @@ import seed from '@/data/properties.seed.json';
 import { useAuth } from '@/lib/auth';
 import { formatPrice, propertyPath, useProperties, type Property } from '@/lib/property';
 import { NOT_FOUND_SEO, propertySeo } from '@/lib/seo';
+import { useLayout } from '@/lib/layout';
 import { radius, shadow, space, useTheme } from '@/theme';
 
 /** Pre-render a page for every open listing in the bundled snapshot (web static export). */
@@ -145,7 +146,10 @@ export default function PropertyScreen() {
 /** Swipeable photos, one per screen width, with page dots. */
 function Gallery({ photos }: { photos: string[] }) {
   const { c } = useTheme();
+  const { pick } = useLayout();
   const [w, setW] = useState(0);
+  // 4:3 on phones, wider on tablets/desktop, never taller than 460px.
+  const height = w ? Math.min(460, w / pick({ sm: 4 / 3, md: 16 / 10, lg: 16 / 9 })) : 260;
   const [page, setPage] = useState(0);
   if (!photos.length) {
     return (
@@ -156,7 +160,7 @@ function Gallery({ photos }: { photos: string[] }) {
     );
   }
   return (
-    <View style={styles.gallery} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View style={[styles.gallery, { height }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <ScrollView
           horizontal

@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdsProvider } from '@/components/Ads';
+import { TopNav } from '@/components/TopNav';
 import { AuthProvider } from '@/lib/auth';
 import { JobsProvider } from '@/lib/jobs';
 import { PlacesProvider } from '@/lib/places';
@@ -20,6 +21,7 @@ export default function RootLayout() {
         <JobsProvider>
         <PropertyProvider>
           <StatusBar style={isDark ? 'light' : 'dark'} />
+          <TopNav />
           <Stack
             screenOptions={{
               headerShown: false,

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Grid } from '@/components/Grid';
 import { AdBanner } from '@/components/Ads';
 import { JobCard } from '@/components/JobCard';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -87,13 +88,13 @@ export default function JobsScreen() {
         {loading && !jobs.length ? (
           <ActivityIndicator style={{ marginTop: space.xxl }} color={c.sky} />
         ) : shown.length ? (
-          <View style={{ gap: space.md, marginTop: space.lg }}>
+          <Grid minItemWidth={340} maxColumns={3} style={{ marginTop: space.lg }}>
             {shown.map((j, i) => (
-              <Animated.View key={j.id} entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(350)}>
+              <Animated.View key={j.id} entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(350)} style={{ flex: 1 }}>
                 <JobCard job={j} />
               </Animated.View>
             ))}
-          </View>
+          </Grid>
         ) : (
           <View style={[styles.empty, { borderColor: c.line }]}>
             <Ionicons name="briefcase-outline" size={32} color={c.muted} />
@@ -121,7 +122,7 @@ export default function JobsScreen() {
 }
 
 const styles = StyleSheet.create({
-  inner: { width: '100%', maxWidth: 820, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.xl },
+  inner: { width: '100%', maxWidth: 1100, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.xl },
   employer: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg, borderWidth: 1, flexWrap: 'wrap' },
   employerTitle: { fontSize: 15.5, fontWeight: '800' },
   postBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999 },

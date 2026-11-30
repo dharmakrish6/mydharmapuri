@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLayout } from '@/lib/layout';
 import { radius, shadow, space, useTheme } from '@/theme';
 import { PressableScale } from './ui';
 
@@ -29,6 +30,8 @@ export function ScreenHeader({ title, subtitle, colors, icon, children, showBack
 }) {
   const { c, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const { pick } = useLayout();
+  const titleSize = pick({ xs: 27, sm: 32, md: 36, lg: 40 });
   return (
     <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
       <LinearGradient
@@ -49,7 +52,7 @@ export function ScreenHeader({ title, subtitle, colors, icon, children, showBack
             </LinearGradient>
           )}
         </View>
-        <Animated.Text entering={FadeInDown.duration(400)} style={[styles.title, { color: c.ink }]} numberOfLines={3}>{title}</Animated.Text>
+        <Animated.Text entering={FadeInDown.duration(400)} style={[styles.title, { color: c.ink, fontSize: titleSize, lineHeight: titleSize * 1.15 }]} numberOfLines={3}>{title}</Animated.Text>
         {subtitle && (
           <Animated.Text entering={FadeInDown.delay(50).duration(400)} style={[styles.subtitle, { color: c.muted }]}>{subtitle}</Animated.Text>
         )}

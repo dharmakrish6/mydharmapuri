@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Grid } from '@/components/Grid';
 import { PlaceCard } from '@/components/PlaceCard';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Seo } from '@/components/Seo';
@@ -79,9 +80,9 @@ export default function UrbanServices() {
           <View key={type} style={styles.group}>
             <Text style={[styles.groupTitle, { color: c.ink }]}>{type}s in Dharmapuri</Text>
             {items.length ? (
-              <View style={{ gap: space.md }}>
+              <Grid minItemWidth={340} maxColumns={3}>
                 {items.map((p) => <PlaceCard key={p.id} place={p} />)}
-              </View>
+              </Grid>
             ) : (
               <PressableScale onPress={() => router.push('/submit')} scaleTo={0.98} style={[styles.empty, { borderColor: c.line }]}>
                 <Ionicons name="add-circle-outline" size={18} color={c.teal} />

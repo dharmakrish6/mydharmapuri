@@ -15,6 +15,7 @@ import { CATEGORY_BY_KEY } from '@/lib/categories';
 import { usePlaces } from '@/lib/places';
 import { matches } from '@/lib/search';
 import type { CategoryKey, Place } from '@/lib/types';
+import { useCardColumns } from '@/lib/layout';
 import { space, useTheme } from '@/theme';
 
 type Row = Place | { adSlot: number };
@@ -33,6 +34,7 @@ export default function CategoryScreen() {
   const [q, setQ] = useState('');
   const [taluk, setTaluk] = useState<string | null>(null);
   const [sub, setSub] = useState<string | null>(null);
+  const { cols, itemWidth } = useCardColumns(space.md, space.lg);
 
   const inCategory = useMemo(() => places.filter((p) => p.category === key), [places, key]);
   const taluks = useMemo(() => countBy(inCategory.map((p) => p.taluk)), [inCategory]);
@@ -65,6 +67,9 @@ export default function CategoryScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Seo {...categorySeo(meta.key, [...inCategory].sort((a, b) => b.views - a.views))} />
       <Animated.FlatList
+        key={`cols-${cols}`}
+        numColumns={cols}
+        columnWrapperStyle={cols > 1 ? styles.columns : undefined}
         data={rows}
         keyExtractor={(r) => ('adSlot' in r ? `ad-${r.adSlot}` : r.id)}
         // On the web render every listing up front so each place is a crawlable link in the HTML.
@@ -103,9 +108,9 @@ export default function CategoryScreen() {
           </>
         }
         renderItem={({ item, index }) => ('adSlot' in item ? (
-          <NativeAdCard style={styles.adItem} />
+          <NativeAdCard style={cols > 1 ? { width: itemWidth, marginTop: space.md } : styles.adItem} />
         ) : (
-          <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * 40).duration(350)} style={styles.item}>
+          <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * 40).duration(350)} style={cols > 1 ? { width: itemWidth, marginTop: space.md } : styles.item}>
             <PlaceCard place={item} />
           </Animated.View>
         ))}
@@ -134,4 +139,5 @@ const styles = StyleSheet.create({
   chipRow: { gap: space.sm, paddingHorizontal: space.lg },
   adItem: { marginHorizontal: space.lg, marginTop: space.md },
   item: { paddingHorizontal: space.lg, marginTop: space.md, width: '100%', maxWidth: 1100, alignSelf: 'center' },
+  columns: { gap: space.md, paddingHorizontal: space.lg, width: '100%', maxWidth: 1100, alignSelf: 'center' },
 });

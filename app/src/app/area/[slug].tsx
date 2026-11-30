@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Grid } from '@/components/Grid';
 import { PlaceCard } from '@/components/PlaceCard';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Seo } from '@/components/Seo';
@@ -66,9 +67,9 @@ export default function AreaScreen() {
                 <Text style={[styles.all, { color: c[cat.color] }]}>All {cat.label.toLowerCase()} →</Text>
               </PressableScale>
             </View>
-            <View style={{ gap: space.md }}>
+            <Grid minItemWidth={340} maxColumns={3}>
               {items.map((p) => <PlaceCard key={p.id} place={p} />)}
-            </View>
+            </Grid>
           </View>
         ))}
 

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Grid } from '@/components/Grid';
 import { AdBanner } from '@/components/Ads';
 import { PropertyCard } from '@/components/PropertyCard';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -103,13 +104,13 @@ export default function RealEstateScreen() {
         {loading && !properties.length ? (
           <ActivityIndicator style={{ marginTop: space.xxl }} color={c.orange} />
         ) : shown.length ? (
-          <View style={{ gap: space.md, marginTop: space.lg }}>
+          <Grid minItemWidth={340} maxColumns={3} style={{ marginTop: space.lg }}>
             {shown.map((p, i) => (
-              <Animated.View key={p.id} entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(350)}>
+              <Animated.View key={p.id} entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(350)} style={{ flex: 1 }}>
                 <PropertyCard item={p} />
               </Animated.View>
             ))}
-          </View>
+          </Grid>
         ) : (
           <View style={[styles.empty, { borderColor: c.line }]}>
             <Ionicons name="home-outline" size={32} color={c.muted} />
@@ -138,7 +139,7 @@ export default function RealEstateScreen() {
 }
 
 const styles = StyleSheet.create({
-  inner: { width: '100%', maxWidth: 820, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.xl },
+  inner: { width: '100%', maxWidth: 1100, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.xl },
   owner: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg, borderWidth: 1, flexWrap: 'wrap' },
   ownerTitle: { fontSize: 15.5, fontWeight: '800' },
   postBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999 },
