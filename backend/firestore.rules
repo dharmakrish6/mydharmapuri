@@ -139,6 +139,47 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Real estate posted by owners: /properties/{slug}. Signed-in owners post them as "pending";
+    // admins approve. Everyone sees approved listings; owners see their own and may mark them sold.
+    match /properties/{propertyId} {
+      allow read: if resource.data.status == 'approved'
+                  || isAdmin()
+                  || (signedIn() && resource.data.postedBy.uid == request.auth.uid);
+      allow create: if isAdmin() || (
+        signedIn()
+        && propertyId.matches('^[a-z0-9-]{3,100}$')
+        && request.resource.data.keys().hasOnly([
+             'title', 'propertyType', 'deal', 'taluk', 'locality', 'size', 'price', 'negotiable', 'bedrooms',
+             'description', 'photos', 'ownerName', 'phone', 'mapLink', 'status', 'expiresOn', 'postedBy',
+             'createdAt', 'updatedAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.postedBy.uid == request.auth.uid
+        && str(request.resource.data.title, 120)
+        && request.resource.data.propertyType in ['House', 'Plot / Site', 'Agricultural land', 'Apartment', 'Commercial']
+        && request.resource.data.deal in ['Sale', 'Rent']
+        && str(request.resource.data.taluk, 40)
+        && str(request.resource.data.locality, 200)
+        && str(request.resource.data.size, 60)
+        && request.resource.data.price is int && request.resource.data.price > 0 && request.resource.data.price < 10000000000
+        && request.resource.data.negotiable is bool
+        && (request.resource.data.bedrooms == null || (request.resource.data.bedrooms is int && request.resource.data.bedrooms >= 0 && request.resource.data.bedrooms <= 20))
+        && optStr(request.resource.data.description, 3000)
+        && request.resource.data.photos is list && request.resource.data.photos.size() <= 8
+        && str(request.resource.data.ownerName, 80)
+        && str(request.resource.data.phone, 40)
+        && optStr(request.resource.data.mapLink, 500)
+        && request.resource.data.expiresOn is string
+        && request.resource.data.expiresOn.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+      );
+      allow update: if isAdmin() || (
+        signedIn()
+        && resource.data.postedBy.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status == 'sold'
+      );
+      allow delete: if isAdmin();
+    }
+
     // Sponsorship payments: /payments/{placeId}_{YYYY-MM}. Admin only.
     match /payments/{paymentId} {
       allow read, write: if isAdmin();

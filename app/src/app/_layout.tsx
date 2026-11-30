@@ -5,6 +5,7 @@ import { AdsProvider } from '@/components/Ads';
 import { AuthProvider } from '@/lib/auth';
 import { JobsProvider } from '@/lib/jobs';
 import { PlacesProvider } from '@/lib/places';
+import { PropertyProvider } from '@/lib/property';
 import { usePageVisitCounter } from '@/lib/traffic';
 import { useTheme } from '@/theme';
 
@@ -17,6 +18,7 @@ export default function RootLayout() {
       <AuthProvider>
         <PlacesProvider>
         <JobsProvider>
+        <PropertyProvider>
           <StatusBar style={isDark ? 'light' : 'dark'} />
           <Stack
             screenOptions={{
@@ -27,7 +29,9 @@ export default function RootLayout() {
           >
             <Stack.Screen name="submit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="jobs/new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="real-estate/new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           </Stack>
+        </PropertyProvider>
         </JobsProvider>
         </PlacesProvider>
       </AuthProvider>

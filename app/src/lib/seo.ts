@@ -1,6 +1,7 @@
 import { SITE_URL, breadcrumbs, type PageSeo } from '@/components/Seo';
 import { CATEGORIES, CATEGORY_BY_KEY, TALUKS, areaSlug } from './categories';
 import { jobPath, type Job } from './jobs';
+import { formatPrice, propertyPath, type Property } from './property';
 import { placePath, type CategoryKey, type Place } from './types';
 
 /** schema.org type per category, for Google rich results. */
@@ -109,9 +110,9 @@ export function categorySeo(key: CategoryKey, places: Place[]) {
 }
 
 export const HOME_SEO: PageSeo = {
-  title: 'MyDharmapuri: Offices, Schools, Hospitals, Hotels & Restaurants',
+  title: 'MyDharmapuri: Jobs, Local Services, Hospitals, Shops & Restaurants in Dharmapuri',
   description:
-    'Dharmapuri district directory: government offices, schools, colleges, hospitals, tourist places like Hogenakkal Falls, showrooms, hotels and restaurants — with addresses, phone numbers and directions.',
+    'Jobs in Dharmapuri from local businesses, plus gyms, beauty parlours, mechanics and other local services, hospitals, schools, offices, shops, hotels and restaurants — with phone numbers and directions.',
   path: '/',
   jsonLd: {
     '@context': 'https://schema.org',
@@ -297,3 +298,69 @@ export const POST_JOB_SEO: PageSeo = {
   path: '/jobs/new',
   noindex: true,
 };
+
+// ---------- Real estate ----------
+
+export function realEstateSeo(items: Property[]): PageSeo {
+  const path = '/real-estate';
+  return {
+    title: `Real Estate in Dharmapuri by Owners – Houses, Plots & Land${items.length ? ` (${items.length})` : ''}`,
+    description: 'Houses, plots, sites, agricultural land and shops for sale or rent in Dharmapuri district, posted directly by owners. No brokers — call or WhatsApp the owner.',
+    path,
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'Real estate in Dharmapuri by owners',
+        url: `${SITE_URL}${path}`,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: items.length,
+          itemListElement: items.slice(0, 50).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE_URL}${propertyPath(p)}`, name: p.title })),
+        },
+      },
+      breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Real estate', path }]),
+    ],
+  };
+}
+
+export function propertySeo(p: Property): PageSeo {
+  const path = propertyPath(p);
+  const where = p.taluk === 'Dharmapuri' ? 'Dharmapuri' : `${p.taluk}, Dharmapuri`;
+  const title = `${p.title}, ${where} – ${formatPrice(p.price, p.deal)}`;
+  const description = [
+    `${p.title} (${p.size}) in ${p.locality}, ${where}. Asking ${formatPrice(p.price, p.deal)}${p.negotiable ? ', negotiable' : ''}.`,
+    'Posted by the owner — no brokers.',
+    p.description,
+  ].filter(Boolean).join(' ');
+  return {
+    title,
+    description,
+    path,
+    image: p.photos[0] ?? null,
+    noindex: p.status !== 'approved',
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'RealEstateListing',
+        name: p.title,
+        url: `${SITE_URL}${path}`,
+        ...(p.description && { description: p.description }),
+        datePosted: p.postedAt.slice(0, 10),
+        ...(p.photos.length && { image: p.photos }),
+        offers: {
+          '@type': 'Offer',
+          price: p.price,
+          priceCurrency: 'INR',
+          availability: 'https://schema.org/InStock',
+          businessFunction: p.deal === 'Rent' ? 'http://purl.org/goodrelations/v1#LeaseOut' : 'http://purl.org/goodrelations/v1#Sell',
+        },
+        contentLocation: {
+          '@type': 'Place',
+          address: { '@type': 'PostalAddress', streetAddress: p.locality, addressLocality: p.taluk, addressRegion: 'Tamil Nadu', addressCountry: 'IN' },
+        },
+      },
+      breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Real estate', path: '/real-estate' }, { name: p.title, path }]),
+    ],
+  };
+}

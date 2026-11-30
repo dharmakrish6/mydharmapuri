@@ -82,10 +82,10 @@ export function Chip({ label, active, onPress, color = 'leaf', count }: {
   return (
     <PressableScale onPress={onPress} haptic={false} style={[
       styles.chip,
-      { borderColor: active ? tint : c.line, backgroundColor: active ? tint + '22' : c.card },
+      { backgroundColor: active ? tint : c.cardAlt },
     ]}>
-      <Text style={[styles.chipText, { color: active ? tint : c.ink }]}>{label}</Text>
-      {count != null && <Text style={[styles.chipCount, { color: c.muted }]}>{count}</Text>}
+      <Text style={[styles.chipText, { color: active ? '#fff' : c.ink }]}>{label}</Text>
+      {count != null && <Text style={[styles.chipCount, { color: active ? 'rgba(255,255,255,0.8)' : c.muted }]}>{count}</Text>}
     </PressableScale>
   );
 }
@@ -98,7 +98,7 @@ export function SearchField({ value, onChangeText, placeholder, autoFocus }: {
 }) {
   const { c } = useTheme();
   return (
-    <View style={[styles.search, { backgroundColor: c.card, borderColor: c.line }]}>
+    <View style={[styles.search, { backgroundColor: c.cardAlt }]}>
       <Ionicons name="search" size={18} color={c.muted} />
       <TextInput
         value={value}
@@ -118,12 +118,18 @@ export function SearchField({ value, onChangeText, placeholder, autoFocus }: {
   );
 }
 
-export function SectionTitle({ title, action }: { title: string; action?: ReactNode }) {
+export function SectionTitle({ title, action, href }: { title: string; action?: ReactNode; href?: Href }) {
   const { c } = useTheme();
   return (
     <View style={styles.sectionHead}>
       <Text style={[styles.sectionTitle, { color: c.ink }]}>{title}</Text>
       {action}
+      {href && (
+        <PressableScale href={href} haptic={false} style={styles.seeAll}>
+          <Text style={{ color: c.muted, fontWeight: '700', fontSize: 13 }}>See all</Text>
+          <Ionicons name="chevron-forward" size={14} color={c.muted} />
+        </PressableScale>
+      )}
     </View>
   );
 }
@@ -153,20 +159,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: 999,
-    borderWidth: 1,
   },
-  chipText: { fontSize: 13, fontWeight: '600' },
+  chipText: { fontSize: 13, fontWeight: '700' },
   chipCount: { fontSize: 11, fontWeight: '700' },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    height: 48,
+    borderRadius: radius.lg,
+    paddingHorizontal: space.lg,
+    height: 50,
   },
   searchInput: { flex: 1, fontSize: 15, height: '100%', outlineWidth: 0 } as object,
   sectionHead: {
@@ -175,9 +179,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: space.md,
   },
-  sectionTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  badgeText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' },
+  sectionTitle: { fontSize: 21, fontWeight: '800', letterSpacing: -0.5, flex: 1 },
+  seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4 },
+  badge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8 },
+  badgeText: { fontSize: 11.5, fontWeight: '700' },
   empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24, gap: 8 },
   emptyTitle: { fontSize: 17, fontWeight: '700' },
   emptyBody: { fontSize: 14, textAlign: 'center', lineHeight: 20 },

@@ -116,3 +116,40 @@ try {
 } catch (err) {
   console.warn(`sync-places: could not read jobs (${err.message}) — keeping the existing snapshot.`);
 }
+
+// ---------- Real estate: open (approved, not expired) listings, for pre-rendered pages ----------
+const propsPath = join(root, 'src', 'data', 'properties.seed.json');
+const PROP_KEEP = ['title', 'propertyType', 'deal', 'taluk', 'locality', 'size', 'price', 'negotiable', 'bedrooms',
+  'description', 'photos', 'ownerName', 'phone', 'mapLink', 'status', 'expiresOn'];
+try {
+  const res = await fetch(
+    `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:runQuery?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'properties' }],
+          where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'approved' } } },
+        },
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+  const items = (await res.json())
+    .filter((r) => r.document)
+    .map(({ document: d }) => {
+      const data = decode({ mapValue: { fields: d.fields } });
+      const item = { id: d.name.split('/').pop() };
+      for (const k of PROP_KEEP) item[k] = data[k] ?? (k === 'photos' ? [] : null);
+      item.postedAt = data.createdAt ?? d.createTime; // the poster's account is never shipped
+      return item;
+    })
+    .filter((p) => p.expiresOn >= today)
+    .sort((a, b) => b.postedAt.localeCompare(a.postedAt));
+  writeFileSync(propsPath, `${JSON.stringify(items, null, 2)}\n`);
+  console.log(`sync-places: wrote ${items.length} open property listings from Firestore.`);
+} catch (err) {
+  console.warn(`sync-places: could not read properties (${err.message}) — keeping the existing snapshot.`);
+}

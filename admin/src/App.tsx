@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, configured, db } from './firebase';
-import { createPlace, featuredInMonth, removePlace, rupees, setStatus, statTotal, thisMonth, todayIST, trafficTotals, unfeature, updatePlace, useJobs, usePayments, usePlaces, useStats, useTraffic } from './data';
+import { createPlace, featuredInMonth, removePlace, rupees, setStatus, statTotal, thisMonth, todayIST, trafficTotals, unfeature, updatePlace, useJobs, usePayments, usePlaces, useProperties, useStats, useTraffic } from './data';
 import { PlaceForm } from './PlaceForm';
 import { FeaturedTab } from './Featured';
 import { PaymentsTab } from './Payments';
 import { AnalyticsTab } from './Analytics';
 import { JobsTab } from './Jobs';
+import { RealEstateTab } from './RealEstate';
 import { PlaceDetail, type Section } from './PlaceDetail';
 import { placeHref } from './links';
 import { CATEGORIES, CATEGORY_LABEL, TALUKS, type Place, type PlaceDraft, type PlaceStatus } from './types';
@@ -72,7 +73,7 @@ function Center({ children }: { children: React.ReactNode }) {
   return <div className="center"><div className="center-card">{children}</div></div>;
 }
 
-type Tab = 'pending' | 'all' | 'featured' | 'payments' | 'jobs' | 'analytics';
+type Tab = 'pending' | 'all' | 'featured' | 'payments' | 'jobs' | 'realestate' | 'analytics';
 
 /** #/place/{id}[/edit|/payments] opens one business; anything else shows the tabs. */
 function readRoute(): { id: string; section: Section } | null {
@@ -106,6 +107,8 @@ function Dashboard({ user }: { user: User }) {
   const { days: trafficDays } = useTraffic(month);
   const { jobs, error: jobsError } = useJobs();
   const pendingJobs = jobs.filter((j) => j.status === 'pending').length;
+  const { items: properties, error: propertiesError } = useProperties();
+  const pendingProps = properties.filter((p) => p.status === 'pending').length;
   const traffic = useMemo(() => {
     const today = todayIST();
     return { month: trafficTotals(trafficDays).views, today: trafficTotals(trafficDays.filter((d) => d.id === today)).views };
@@ -171,6 +174,9 @@ function Dashboard({ user }: { user: User }) {
           <button className={!route && tab === 'jobs' ? 'tab active' : 'tab'} onClick={() => setTab('jobs')}>
             Jobs {pendingJobs > 0 && <span className="pill warn">{pendingJobs}</span>}
           </button>
+          <button className={!route && tab === 'realestate' ? 'tab active' : 'tab'} onClick={() => setTab('realestate')}>
+            Real estate {pendingProps > 0 && <span className="pill warn">{pendingProps}</span>}
+          </button>
           <button className={!route && tab === 'analytics' ? 'tab active' : 'tab'} onClick={() => setTab('analytics')}>Analytics</button>
         </nav>
         <div className="spacer" />
@@ -229,6 +235,8 @@ function Dashboard({ user }: { user: User }) {
           <PaymentsTab places={places} payments={payments} userEmail={user.email} act={act} />
         ) : tab === 'jobs' ? (
           <JobsTab jobs={jobs} error={jobsError} act={act} />
+        ) : tab === 'realestate' ? (
+          <RealEstateTab items={properties} error={propertiesError} act={act} />
         ) : tab === 'analytics' ? (
           <AnalyticsTab places={places} />
         ) : tab === 'pending' ? (

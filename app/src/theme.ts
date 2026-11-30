@@ -2,12 +2,12 @@ import { useSyncExternalStore } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
 const light = {
-  bg: '#f2f3ec',
+  bg: '#f6f7f4',
   card: '#ffffff',
-  cardAlt: '#f7f8f2',
-  ink: '#122a20',
-  muted: '#5f7268',
-  line: '#e2e2d4',
+  cardAlt: '#eef0eb',
+  ink: '#101c16',
+  muted: '#647069',
+  line: '#e7e9e3',
   leaf: '#3e8e2f',
   orange: '#e4711f',
   teal: '#2c8781',
@@ -23,12 +23,12 @@ const light = {
 };
 
 const dark: typeof light = {
-  bg: '#0c1512',
-  card: '#151f1a',
-  cardAlt: '#1a251f',
-  ink: '#eef3ec',
-  muted: '#8fa599',
-  line: '#243128',
+  bg: '#0b100e',
+  card: '#151b18',
+  cardAlt: '#1c2420',
+  ink: '#f1f4f2',
+  muted: '#93a199',
+  line: '#232c28',
   leaf: '#6dc860',
   orange: '#f0955a',
   teal: '#4fc2ba',
@@ -63,15 +63,15 @@ export function useTheme() {
   return { c: isDark ? dark : light, isDark };
 }
 
-export const radius = { sm: 10, md: 16, lg: 22, xl: 28 };
+export const radius = { sm: 10, md: 14, lg: 20, xl: 28 };
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 
 export function shadow(c: Palette, level: 1 | 2 = 1) {
   return {
     shadowColor: c.shadow,
-    shadowOpacity: level === 1 ? 0.08 : 0.16,
-    shadowRadius: level === 1 ? 12 : 22,
-    shadowOffset: { width: 0, height: level === 1 ? 4 : 10 },
-    elevation: level === 1 ? 2 : 6,
+    shadowOpacity: level === 1 ? 0.06 : 0.14,
+    shadowRadius: level === 1 ? 16 : 28,
+    shadowOffset: { width: 0, height: level === 1 ? 6 : 14 },
+    elevation: level === 1 ? 1 : 5,
   };
 }

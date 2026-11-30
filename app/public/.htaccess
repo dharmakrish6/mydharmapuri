@@ -20,9 +20,9 @@ RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
 # Images uploaded from the admin (stored outside public_html, see media.php).
 RewriteRule ^media/([a-z0-9-]+\.(?:webp|jpg|png))$ /media.php?f=$1 [L]
 
-# /jobs is jobs/index.html (the folder also holds the job pages).
-RewriteRule ^jobs/$ /jobs [R=301,L]
-RewriteRule ^jobs$ /jobs/index.html [L]
+# /jobs is jobs.html; the jobs/ folder next to it holds the job pages.
+RewriteRule ^(jobs|real-estate)/$ /$1 [R=301,L]
+RewriteRule ^(jobs|real-estate)$ /$1.html [L]
 
 # Clean URLs: /index.html → /, /about.html → /about, /about/ → /about
 RewriteCond %{THE_REQUEST} \s/+(.*/)?index\.html[\s?]
@@ -47,6 +47,8 @@ RewriteRule ^category/[^/]+$ /category/[key].html [L]
 # Jobs posted after the last build: job-page.php adds the share-preview tags.
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^jobs/([a-z0-9-]+)$ /job-page.php?j=$1 [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^real-estate/([a-z0-9-]+)$ /property-page.php?p=$1 [L]
 </IfModule>
 
 <IfModule mod_headers.c>

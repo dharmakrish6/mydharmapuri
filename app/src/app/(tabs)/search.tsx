@@ -41,7 +41,7 @@ export default function SearchScreen() {
         itemLayoutAnimation={LinearTransition.springify().damping(18)}
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
         ListHeaderComponent={
-          <ScreenHeader title="Search" subtitle="Across all categories" colors={[c.heroFrom, c.heroTo]}>
+          <ScreenHeader showBack={false} title="Search" subtitle="Across all categories" colors={[c.heroFrom, c.heroTo]}>
             <View style={{ marginTop: space.lg }}>
               <SearchField value={q} onChangeText={setQ} placeholder="Try “biryani”, “eye hospital”, “Harur”…" autoFocus />
             </View>

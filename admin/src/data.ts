@@ -14,7 +14,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import type { Payment, Place, PlaceDraft, Job, JobStatus, PlaceStats, PlaceStatus, StatKey, TrafficDay } from './types';
+import type { Payment, Place, PlaceDraft, Job, JobStatus, Property, PropertyStatus, PlaceStats, PlaceStatus, StatKey, TrafficDay } from './types';
 
 // ---------- Dates (all in India time) ----------
 
@@ -308,4 +308,42 @@ export async function extendJob(id: string, days = 30) {
 
 export async function removeJob(id: string) {
   await deleteDoc(doc(db!, 'jobs', id));
+}
+
+// ---------- Real estate ----------
+
+/** Every property listing (any status), live. */
+export function useProperties() {
+  const [state, setState] = useState<{ items: Property[]; loading: boolean; error: string | null }>({ items: [], loading: true, error: null });
+  useEffect(() => {
+    if (!db) return;
+    return onSnapshot(
+      collection(db, 'properties'),
+      (snap) => setState({ items: snap.docs.map((d) => { const p = d.data() as Omit<Property, 'id'>; return { ...p, photos: p.photos ?? [], id: d.id }; }), loading: false, error: null }),
+      (err) => setState({ items: [], loading: false, error: err.message }),
+    );
+  }, []);
+  return state;
+}
+
+export async function setPropertyStatus(id: string, status: PropertyStatus) {
+  await updateDoc(doc(db!, 'properties', id), { status, updatedAt: serverTimestamp() });
+}
+
+export async function extendProperty(id: string, days = 60) {
+  const until = new Date(Date.now() + 330 * 60_000 + days * 86_400_000).toISOString().slice(0, 10);
+  await updateDoc(doc(db!, 'properties', id), { expiresOn: until, updatedAt: serverTimestamp() });
+}
+
+export async function removeProperty(id: string) {
+  await deleteDoc(doc(db!, 'properties', id));
+}
+
+/** ₹45 lakh · ₹1.25 crore · ₹8,000/month (same as the app). */
+export function formatPrice(price: number, deal: 'Sale' | 'Rent') {
+  if (deal === 'Rent') return `₹${price.toLocaleString('en-IN')}/month`;
+  const trim = (n: number) => n.toFixed(2).replace(/\.?0+$/, '');
+  if (price >= 1e7) return `₹${trim(price / 1e7)} crore`;
+  if (price >= 1e5) return `₹${trim(price / 1e5)} lakh`;
+  return `₹${price.toLocaleString('en-IN')}`;
 }

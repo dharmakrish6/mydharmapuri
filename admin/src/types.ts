@@ -147,3 +147,27 @@ export interface Job {
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }
+
+// ---------- Real estate (/properties/{slug}; see app/src/lib/property.tsx) ----------
+export type PropertyStatus = 'pending' | 'approved' | 'rejected' | 'sold';
+export interface Property {
+  id: string;
+  title: string;
+  propertyType: string;
+  deal: 'Sale' | 'Rent';
+  taluk: string;
+  locality: string;
+  size: string;
+  price: number;
+  negotiable: boolean;
+  bedrooms: number | null;
+  description: string | null;
+  photos: string[];
+  ownerName: string;
+  phone: string;
+  mapLink: string | null;
+  status: PropertyStatus;
+  expiresOn: string;
+  postedBy: { uid: string; name: string | null; email: string | null } | null;
+  createdAt?: Timestamp;
+}

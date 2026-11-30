@@ -19,7 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.techieqa.dharmapuri",
-      "versionCode": 11,
+      "versionCode": 12,
       "googleServicesFile": "./google-services.json"
     },
     "web": {
@@ -61,6 +61,14 @@
           "android": {
             "extraProguardRules": "# Room databases are created by reflection (WorkManager's WorkDatabase_Impl, used by Google Mobile Ads).\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.WorkDatabase_Impl { *; }\n-keep class androidx.work.** { *; }\n-dontwarn androidx.work.**"
           }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MyDharmapuri uses your photos so you can add pictures of a property you are posting.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ]
     ],

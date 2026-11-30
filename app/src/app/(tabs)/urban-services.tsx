@@ -47,6 +47,7 @@ export default function UrbanServices() {
     <Animated.ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
       <Seo {...urbanSeo(services)} />
       <ScreenHeader
+        showBack={false}
         title="Urban Services"
         subtitle={services.length ? `${services.length} trusted service providers across Dharmapuri` : "Dharmapuri's local services, in one place"}
         colors={[c.teal, c.violet]}

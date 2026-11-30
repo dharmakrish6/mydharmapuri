@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { FlatList, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Image, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -22,6 +22,7 @@ import { PressableScale, SectionTitle } from '@/components/ui';
 import { GRID_CATEGORIES, TALUKS, areaSlug } from '@/lib/categories';
 import { useJobs } from '@/lib/jobs';
 import { usePlaces } from '@/lib/places';
+import { useProperties } from '@/lib/property';
 import { radius, shadow, space, useInBrowser, useTheme } from '@/theme';
 
 const MAX_WIDTH = 1100;
@@ -34,6 +35,7 @@ export default function Home() {
   const width = useInBrowser() ? windowWidth : 0;
   const { places, popular, offline } = usePlaces();
   const { jobs } = useJobs();
+  const { properties } = useProperties();
   const scrollY = useSharedValue(0);
 
   const counts = useMemo(() => {
@@ -52,6 +54,8 @@ export default function Home() {
     opacity: interpolate(scrollY.value, [0, 260], [1, 0.2], Extrapolation.CLAMP),
   }));
 
+  // Wide browser windows already show the logo in the top navigation bar.
+  const wideWeb = Platform.OS === 'web' && width >= 900;
   const contentWidth = Math.min(width, MAX_WIDTH);
   const columns = contentWidth >= 900 ? 8 : 4;
   const tileSize = (contentWidth - space.lg * 2 - space.md * (columns - 1)) / columns;
@@ -69,7 +73,7 @@ export default function Home() {
         <View style={[styles.hero, { paddingTop: insets.top + space.xl, backgroundColor: c.heroFrom }]}>
           {/* Hogenakkal Falls — Photo: Ashwin Kumar, CC BY-SA 2.0 (credited below) */}
           <ExpoImage
-            source={require('../../assets/images/hero-hogenakkal.jpg')}
+            source={require('../../../assets/images/hero-hogenakkal.jpg')}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             contentPosition="center"
@@ -83,10 +87,14 @@ export default function Home() {
           />
           <View style={[styles.inner, { maxWidth: MAX_WIDTH }]}>
             <Animated.View entering={FadeInDown.duration(500)} style={styles.brandRow}>
-              <View style={styles.brandMark}>
-                <Image source={require('../../assets/logo-mark.png')} style={styles.brandLogo} accessibilityLabel="MyDharmapuri logo" />
-              </View>
-              <Text style={styles.brandName}>MyDharmapuri</Text>
+              {!wideWeb && (
+                <>
+                  <View style={styles.brandMark}>
+                    <Image source={require('../../../assets/logo-mark.png')} style={styles.brandLogo} accessibilityLabel="MyDharmapuri logo" />
+                  </View>
+                  <Text style={styles.brandName}>MyDharmapuri</Text>
+                </>
+              )}
               <View style={{ flex: 1 }} />
               <PressableScale onPress={() => router.push('/submit')} style={styles.addBtn} accessibilityLabel="Add your Business">
                 <Ionicons name="add" size={16} color="#122a20" />
@@ -94,18 +102,18 @@ export default function Home() {
               </PressableScale>
             </Animated.View>
             <Animated.Text entering={FadeInDown.delay(80).duration(600)} style={styles.heroKicker}>
-              DISTRICT DIRECTORY · TAMIL NADU
+              JOBS · SERVICES · REAL ESTATE · PLACES
             </Animated.Text>
             <Animated.Text entering={FadeInDown.delay(140).duration(600)} style={styles.heroTitle}>
               Discover{'\n'}Dharmapuri
             </Animated.Text>
             <Animated.Text entering={FadeInDown.delay(200).duration(600)} style={styles.heroSub}>
-              {places.length} verified listings · {areas} areas
+              {[jobs.length ? `${jobs.length} job${jobs.length === 1 ? '' : 's'}` : null, `${counts.services ?? 0} service providers`, properties.length ? `${properties.length} properties` : null, `${places.length} listings · ${areas} areas`].filter(Boolean).join(' · ')}
             </Animated.Text>
             <Animated.View entering={FadeInDown.delay(260).duration(600)}>
               <PressableScale href="/search" scaleTo={0.98} style={[styles.heroSearch, shadow(c, 2)]}>
                 <Ionicons name="search" size={18} color="#5f7268" />
-                <Text style={styles.heroSearchText}>Search restaurants, hospitals, places…</Text>
+                <Text style={styles.heroSearchText}>Search gyms, parlours, hospitals, shops…</Text>
               </PressableScale>
             </Animated.View>
           </View>
@@ -121,7 +129,42 @@ export default function Home() {
           </View>
         )}
 
+        {/* Jobs + Urban Services first: what people come back for most */}
+        <View style={styles.features}>
+          <Feature
+            href="/jobs"
+            colors={[c.sky, c.violet]}
+            icon="briefcase"
+            title="Jobs"
+            count={jobs.length ? `${jobs.length} opening${jobs.length === 1 ? '' : 's'}` : 'New'}
+            body={jobs.length ? 'Find work at local businesses' : 'Hiring? Post a job free'}
+            delay={60}
+          />
+          <Feature
+            href="/urban-services"
+            colors={[c.teal, '#1f5a3a']}
+            icon="construct"
+            title="Urban Services"
+            count={`${counts.services ?? 0} providers`}
+            body="Gyms, parlours, mechanics, RO service"
+            delay={120}
+          />
+        </View>
+        <View style={[styles.features, { marginTop: -space.xxl + space.md }]}>
+          <Feature
+            href="/real-estate"
+            colors={[c.orange, c.rose]}
+            icon="home"
+            title="Real Estate · direct from owners"
+            count={properties.length ? `${properties.length} propert${properties.length === 1 ? 'y' : 'ies'}` : 'New · no brokers'}
+            body="Houses, plots and land for sale or rent. Owners post free — call them directly."
+            delay={180}
+            wide
+          />
+        </View>
+
         {/* Categories */}
+        <SectionTitle title="Explore places" />
         <View style={styles.grid}>
           {GRID_CATEGORIES.map((cat, i) => {
             const tint = c[cat.color];
@@ -183,43 +226,11 @@ export default function Home() {
 
         <NativeAdCard style={{ marginTop: space.xl }} />
 
-        {/* Urban services teaser */}
-        <Animated.View entering={FadeInDown.delay(300).duration(500)} style={styles.section}>
-          <PressableScale href="/urban-services" scaleTo={0.98}>
-            <LinearGradient colors={[c.teal, c.violet]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.promo, shadow(c, 2)]}>
-              <View style={{ flex: 1, gap: 6 }}>
-                <View style={styles.soonPill}><Text style={styles.soonPillText}>NEW</Text></View>
-                <Text style={styles.promoTitle}>Urban Services</Text>
-                <Text style={styles.promoBody}>
-                  {counts.services ? `${counts.services} providers · ` : ''}Gyms, beauty parlours, two-wheeler mechanics, RO service and more.
-                </Text>
-              </View>
-              <Ionicons name="arrow-forward-circle" size={36} color="#fff" />
-            </LinearGradient>
-          </PressableScale>
-        </Animated.View>
-
-        {/* Jobs */}
-        <Animated.View entering={FadeInDown.delay(330).duration(500)} style={styles.section}>
-          <PressableScale href="/jobs" scaleTo={0.98}>
-            <LinearGradient colors={[c.sky, c.violet]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.promo, shadow(c, 2)]}>
-              <View style={{ flex: 1, gap: 6 }}>
-                <View style={styles.soonPill}><Text style={styles.soonPillText}>NEW</Text></View>
-                <Text style={styles.promoTitle}>Jobs in Dharmapuri</Text>
-                <Text style={styles.promoBody}>
-                  {jobs.length ? `${jobs.length} openings · ` : ''}Find work at local businesses, or post a job for your business, free.
-                </Text>
-              </View>
-              <Ionicons name="briefcase" size={34} color="#fff" />
-            </LinearGradient>
-          </PressableScale>
-        </Animated.View>
-
         {/* Add a place */}
         <Animated.View entering={FadeInDown.delay(360).duration(500)} style={styles.section}>
           <View style={[styles.cta, { backgroundColor: c.card, borderColor: c.line }, shadow(c)]}>
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={[styles.ctaTitle, { color: c.ink }]}>Know a place we're missing?</Text>
+              <Text style={[styles.ctaTitle, { color: c.ink }]}>Know a place we’re missing?</Text>
               <Text style={[styles.ctaBody, { color: c.muted }]}>Add it — our team reviews every submission before it goes live.</Text>
             </View>
             <PressableScale onPress={() => router.push('/submit')} style={[styles.ctaBtn, { backgroundColor: c.ink }]}>
@@ -236,7 +247,46 @@ export default function Home() {
   );
 }
 
+/** Big gradient card for a top-level section (Jobs, Urban Services). */
+function Feature({ href, colors, icon, title, count, body, delay, wide }: {
+  href: '/jobs' | '/urban-services' | '/real-estate';
+  colors: [string, string];
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  title: string;
+  count: string;
+  body: string;
+  delay: number;
+  /** Full-width card (one per row) instead of half. */
+  wide?: boolean;
+}) {
+  const { c } = useTheme();
+  return (
+    <Animated.View entering={FadeInDown.delay(delay).springify().damping(16)} style={{ flex: 1 }}>
+      <PressableScale href={href} scaleTo={0.97} accessibilityLabel={title} containerStyle={{ flex: 1 }}>
+        <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.feature, wide && styles.featureWide, shadow(c, 2)]}>
+          <View style={styles.featureTop}>
+            <View style={styles.featureIcon}><Ionicons name={icon} size={22} color="#fff" /></View>
+            <Ionicons name="arrow-forward" size={18} color="rgba(255,255,255,0.85)" />
+          </View>
+          <Text style={styles.featureTitle} numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
+          <View style={styles.featureCount}><Text style={styles.featureCountText}>{count}</Text></View>
+          <Text style={styles.featureBody} numberOfLines={2}>{body}</Text>
+        </LinearGradient>
+      </PressableScale>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
+  features: { flexDirection: 'row', gap: space.md, marginBottom: space.xxl },
+  feature: { flex: 1, minHeight: 168, padding: space.lg, borderRadius: radius.xl, gap: 6 },
+  featureWide: { minHeight: 0 },
+  featureTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm },
+  featureIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  featureTitle: { color: '#fff', fontSize: 20, fontWeight: '900', letterSpacing: -0.4 },
+  featureCount: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.22)', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
+  featureCountText: { color: '#fff', fontSize: 11.5, fontWeight: '800' },
+  featureBody: { color: 'rgba(255,255,255,0.92)', fontSize: 12.5, lineHeight: 17, marginTop: 2 },
   hero: { paddingHorizontal: space.lg, paddingBottom: 84, overflow: 'hidden' },
   heroCredit: {
     position: 'absolute', right: space.lg, bottom: 44,
@@ -285,11 +335,6 @@ const styles = StyleSheet.create({
   },
   areaName: { fontWeight: '700', fontSize: 14 },
   areaCount: { fontSize: 12.5, fontWeight: '600' },
-  promo: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.xl, borderRadius: radius.xl },
-  soonPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.22)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  soonPillText: { color: '#fff', fontSize: 10.5, fontWeight: '800', letterSpacing: 1 },
-  promoTitle: { color: '#fff', fontSize: 22, fontWeight: '900' },
-  promoBody: { color: 'rgba(255,255,255,0.9)', fontSize: 13.5, lineHeight: 19 },
   cta: {
     flexDirection: 'row', alignItems: 'center', gap: space.lg, flexWrap: 'wrap',
     padding: space.xl, borderRadius: radius.xl, borderWidth: 1,

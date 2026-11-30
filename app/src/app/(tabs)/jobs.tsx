@@ -39,8 +39,9 @@ export default function JobsScreen() {
     <Animated.ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
       <Seo {...jobsSeo(jobs)} />
       <ScreenHeader
+        showBack={false}
         title="Jobs in Dharmapuri"
-        subtitle={jobs.length ? `${jobs.length} openings from local businesses` : 'Openings from local businesses'}
+        subtitle={jobs.length ? `${jobs.length} opening${jobs.length === 1 ? '' : 's'} from local businesses` : 'Openings from local businesses'}
         colors={[c.sky, c.violet]}
         icon={<Ionicons name="briefcase" size={26} color="rgba(255,255,255,0.9)" />}
       />
