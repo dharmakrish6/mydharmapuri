@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdsProvider } from '@/components/Ads';
+import { AppPrompt } from '@/components/AppPrompt';
 import { TopNav } from '@/components/TopNav';
 import { AuthProvider } from '@/lib/auth';
 import { JobsProvider } from '@/lib/jobs';
@@ -33,6 +34,7 @@ export default function RootLayout() {
             <Stack.Screen name="jobs/new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="real-estate/new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           </Stack>
+          <AppPrompt />
         </PropertyProvider>
         </JobsProvider>
         </PlacesProvider>
