@@ -13,8 +13,67 @@ export const CATEGORIES = [
   { key: 'services', label: 'Urban services', subLabel: 'Service' },
 ] as const;
 
-/** Urban service types (keep in sync with SERVICE_TYPES in app/src/lib/categories.ts). */
-export const SERVICE_TYPES = ['Two-wheeler mechanic', 'RO water purifier service', 'Gym', 'Beauty parlour'] as const;
+/** Built-in urban service types (keep in sync with app/src/lib/services.ts). Users can also submit their own. */
+export const SERVICE_TYPES: readonly string[] = [
+  'Electrician',
+  'Plumber',
+  'Carpenter',
+  'Painter',
+  'Mason / Building contractor',
+  'Welding & fabrication',
+  'Borewell & motor service',
+  'RO water purifier service',
+  'Interior designer',
+  'CCTV & security',
+  'Solar & inverter service',
+  'AC & fridge repair',
+  'Washing machine repair',
+  'TV repair',
+  'Mobile repair',
+  'Computer & laptop repair',
+  'Internet & cable TV',
+  'Two-wheeler mechanic',
+  'Car mechanic',
+  'Tyre & puncture shop',
+  'Vehicle wash',
+  'Taxi & car rental',
+  'Driving school',
+  'Packers & movers',
+  'Courier service',
+  'Beauty parlour',
+  'Barber / Salon',
+  'Spa & massage',
+  'Gym',
+  'Yoga centre',
+  'Medical lab',
+  'Physiotherapy',
+  'Home nursing & elder care',
+  'Veterinary & pet care',
+  'House cleaning',
+  'Pest control',
+  'Laundry & ironing',
+  'Cook & maid service',
+  'Gardening',
+  'Water can supply',
+  'Gas agency',
+  'Catering',
+  'Photography & video',
+  'Marriage hall',
+  'Event decoration',
+  'Tent, chair & sound hire',
+  'Mehendi & bridal makeup',
+  'Tuition centre',
+  'Computer training centre',
+  'Music & dance class',
+  'Tailoring',
+  'Printing & xerox',
+  'E-service centre',
+  'Travel agency',
+  'Insurance agent',
+  'Accountant & tax consultant',
+  'Advocate',
+  'Digital marketing & web design',
+];
 
 export type CategoryKey = (typeof CATEGORIES)[number]['key'];
 export const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])) as Record<CategoryKey, string>;
@@ -159,6 +218,7 @@ export interface Property {
   locality: string;
   size: string;
   price: number;
+  priceUnit?: 'total' | 'sqft' | 'cent' | 'acre' | null;
   negotiable: boolean;
   bedrooms: number | null;
   description: string | null;

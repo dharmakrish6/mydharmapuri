@@ -12,7 +12,7 @@ import { Seo } from '@/components/Seo';
 import { Chip, PressableScale } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { TALUKS } from '@/lib/categories';
-import { DEALS, PROPERTY_TYPES, useProperties } from '@/lib/property';
+import { DEALS, PROPERTY_TYPES, comparablePrice, useProperties } from '@/lib/property';
 import { realEstateSeo } from '@/lib/seo';
 import { radius, space, useTheme } from '@/theme';
 
@@ -39,8 +39,8 @@ export default function RealEstateScreen() {
       .filter((p) => !type || p.propertyType === type)
       .filter((p) => !taluk || p.taluk === taluk)
       .filter((p) => words.every((w) => `${p.title} ${p.locality} ${p.description ?? ''}`.toLowerCase().includes(w)));
-    if (sort === 'low') return [...list].sort((a, b) => a.price - b.price);
-    if (sort === 'high') return [...list].sort((a, b) => b.price - a.price);
+    if (sort === 'low') return [...list].sort((a, b) => comparablePrice(a) - comparablePrice(b));
+    if (sort === 'high') return [...list].sort((a, b) => comparablePrice(b) - comparablePrice(a));
     return list;
   }, [properties, deal, type, taluk, q, sort]);
 

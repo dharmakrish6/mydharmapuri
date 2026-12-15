@@ -13,7 +13,10 @@ import { useAuth } from '@/lib/auth';
 import { TALUKS } from '@/lib/categories';
 import { firebaseConfigured } from '@/lib/firebase';
 import { pickPhotos, uploadPhoto } from '@/lib/photos';
-import { DEALS, MAX_PHOTOS, PROPERTY_TYPES, formatPrice, propertyTitle, useProperties, type Deal, type PropertyType } from '@/lib/property';
+import {
+  DEALS, MAX_PHOTOS, PRICE_UNITS, PROPERTY_TYPES, estimatedTotal, formatPrice, propertyTitle, rupees, useProperties,
+  type Deal, type PriceUnit, type PropertyType,
+} from '@/lib/property';
 import { radius, space, useTheme } from '@/theme';
 
 interface Photo { key: string; uri: string; url?: string; error?: string }
@@ -31,6 +34,7 @@ export default function PostPropertyScreen() {
   const [size, setSize] = useState('');
   const [price, setPrice] = useState('');
   const [negotiable, setNegotiable] = useState(false);
+  const [priceUnit, setPriceUnit] = useState<PriceUnit>('total');
   const [taluk, setTaluk] = useState<string | null>(null);
   const [locality, setLocality] = useState('');
   const [mapLink, setMapLink] = useState('');
@@ -52,7 +56,7 @@ export default function PostPropertyScreen() {
   const missing = [
     !propertyType && 'property type',
     size.trim().length < 2 && 'size',
-    !amount && (deal === 'Rent' ? 'monthly rent' : 'asking price'),
+    !amount && (deal === 'Rent' ? 'monthly rent' : priceUnit === 'total' ? 'asking price' : 'price per unit'),
     !taluk && 'area (taluk)',
     locality.trim().length < 3 && 'locality',
     name.trim().length < 2 && 'your name',
@@ -99,6 +103,7 @@ export default function PostPropertyScreen() {
           bedrooms: hasRooms ? bedrooms : null,
           size: size.trim(),
           price: amount,
+          priceUnit: deal === 'Rent' ? 'total' : priceUnit,
           negotiable,
           taluk: taluk!,
           locality: locality.trim(),
@@ -181,9 +186,29 @@ export default function PostPropertyScreen() {
               <Field label="Size *" hint="Plot or built-up area, e.g. 1200 sq ft, 3 cents, 2.5 acres">
                 <Input value={size} onChangeText={setSize} placeholder="e.g. 1200 sq ft" />
               </Field>
-              <Field label={deal === 'Rent' ? 'Monthly rent (₹) *' : 'Asking price (₹) *'}
-                hint={amount ? `= ${formatPrice(amount, deal)}` : 'Enter the full amount in rupees, e.g. 4500000 for 45 lakh'}>
-                <Input value={price} onChangeText={(t) => setPrice(t.replace(/\D/g, ''))} placeholder={deal === 'Rent' ? 'e.g. 8000' : 'e.g. 4500000'} keyboardType="number-pad" />
+              {deal === 'Sale' && (
+                <Field label="Price is for *">
+                  <View style={formStyles.wrap}>
+                    {PRICE_UNITS.map((u) => <Chip key={u.key} label={u.label} active={priceUnit === u.key} onPress={() => setPriceUnit(u.key)} color="orange" />)}
+                  </View>
+                </Field>
+              )}
+              <Field
+                label={deal === 'Rent' ? 'Monthly rent (₹) *'
+                  : priceUnit === 'total' ? 'Asking price (₹) *'
+                  : `Expected price per ${priceUnit === 'sqft' ? 'sq ft' : priceUnit} (₹) *`}
+                hint={(() => {
+                  const unit = deal === 'Rent' ? 'total' : priceUnit;
+                  if (!amount) {
+                    return deal === 'Rent' || unit === 'total' ? 'Enter the full amount in rupees, e.g. 4500000 for 45 lakh'
+                      : unit === 'sqft' ? 'e.g. 2500 for ₹2,500 per sq ft' : unit === 'cent' ? 'e.g. 300000 for ₹3 lakh per cent' : 'e.g. 2500000 for ₹25 lakh per acre';
+                  }
+                  const total = estimatedTotal({ price: amount, deal, priceUnit: unit, size });
+                  return `= ${formatPrice({ price: amount, deal, priceUnit: unit })}${total ? ` · about ${rupees(total)} for ${size.trim()}` : ''}`;
+                })()}>
+                <Input value={price} onChangeText={(t) => setPrice(t.replace(/\D/g, ''))}
+                  placeholder={deal === 'Rent' ? 'e.g. 8000' : priceUnit === 'total' ? 'e.g. 4500000' : priceUnit === 'sqft' ? 'e.g. 2500' : 'e.g. 300000'}
+                  keyboardType="number-pad" />
                 <View style={formStyles.wrap}>
                   <Chip label="Price is negotiable" active={negotiable} onPress={() => setNegotiable(!negotiable)} color="leaf" />
                 </View>

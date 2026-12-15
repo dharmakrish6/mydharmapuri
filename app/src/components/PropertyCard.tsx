@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
-import { formatPrice, propertyPath, type Property } from '@/lib/property';
+import { estimatedTotal, formatPrice, propertyPath, rupees, type Property } from '@/lib/property';
 import { radius, shadow, space, useTheme } from '@/theme';
 import { Badge, PressableScale } from './ui';
 
@@ -28,9 +28,12 @@ export function PropertyCard({ item, showStatus }: { item: Property; showStatus?
       </View>
       <View style={{ flex: 1, gap: 3, paddingVertical: 2 }}>
         <Text style={[styles.price, { color: c.ink }]}>
-          {formatPrice(item.price, item.deal)}
+          {formatPrice(item)}
           {item.negotiable ? <Text style={{ color: c.muted, fontSize: 12, fontWeight: '600' }}> · negotiable</Text> : null}
         </Text>
+        {estimatedTotal(item) != null && (
+          <Text style={{ color: c.muted, fontSize: 12, fontWeight: '600' }}>≈ {rupees(estimatedTotal(item)!)} total</Text>
+        )}
         <Text style={[styles.title, { color: c.ink }]} numberOfLines={2}>{item.title}</Text>
         <Text style={{ color: c.muted, fontSize: 12.5 }} numberOfLines={1}>{[item.size, item.taluk].filter(Boolean).join(' · ')}</Text>
         <View style={styles.tags}>

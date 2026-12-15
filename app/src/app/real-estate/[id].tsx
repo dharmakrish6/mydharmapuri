@@ -11,7 +11,7 @@ import { SITE_URL, Seo } from '@/components/Seo';
 import { Badge, PressableScale } from '@/components/ui';
 import seed from '@/data/properties.seed.json';
 import { useAuth } from '@/lib/auth';
-import { formatPrice, propertyPath, useProperties, type Property } from '@/lib/property';
+import { estimatedTotal, formatPrice, propertyPath, rupees, useProperties, type Property } from '@/lib/property';
 import { NOT_FOUND_SEO, propertySeo } from '@/lib/seo';
 import { useLayout } from '@/lib/layout';
 import { radius, shadow, space, useTheme } from '@/theme';
@@ -57,7 +57,8 @@ export default function PropertyScreen() {
   const tel = item.phone.replace(/[^\d+]/g, '');
   const wa = tel.replace(/^\+/, '').replace(/^0/, '').replace(/^(\d{10})$/, '91$1');
   const url = `${SITE_URL}${propertyPath(item)}`;
-  const price = formatPrice(item.price, item.deal);
+  const price = formatPrice(item);
+  const total = estimatedTotal(item);
   const mapUrl = item.mapLink
     || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${item.locality}, ${item.taluk}, Dharmapuri, Tamil Nadu`)}`;
 
@@ -97,6 +98,9 @@ export default function PropertyScreen() {
           <Text style={[styles.price, { color: c.ink }]}>
             {price}{item.negotiable ? <Text style={{ fontSize: 14, color: c.muted, fontWeight: '600' }}>  negotiable</Text> : null}
           </Text>
+          {total != null && (
+            <Text style={{ color: c.muted, fontSize: 13.5, fontWeight: '600' }}>≈ {rupees(total)} for {item.size}</Text>
+          )}
           <Text style={[styles.title, { color: c.ink }]}>{item.title}</Text>
           <View style={styles.facts}>
             <Fact icon="category" label="Type" value={item.propertyType} />

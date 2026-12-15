@@ -14,6 +14,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
+import { SERVICE_TYPES } from './types';
 import type { Payment, Place, PlaceDraft, Job, JobStatus, Property, PropertyStatus, PlaceStats, PlaceStatus, StatKey, TrafficDay } from './types';
 
 // ---------- Dates (all in India time) ----------
@@ -107,6 +108,12 @@ export function usePlaces() {
   }, []);
 
   return { places, loading, error };
+}
+
+/** Urban service types to choose from: the built-in list plus any in use on approved places. */
+export function serviceTypes(): string[] {
+  const used = known.filter((p) => p.category === 'services' && p.status === 'approved' && p.subcategory).map((p) => p.subcategory!);
+  return [...new Set([...SERVICE_TYPES, ...used])];
 }
 
 function clean(draft: PlaceDraft) {
@@ -339,11 +346,10 @@ export async function removeProperty(id: string) {
   await deleteDoc(doc(db!, 'properties', id));
 }
 
-/** ₹45 lakh · ₹1.25 crore · ₹8,000/month (same as the app). */
-export function formatPrice(price: number, deal: 'Sale' | 'Rent') {
-  if (deal === 'Rent') return `₹${price.toLocaleString('en-IN')}/month`;
+/** ₹45 lakh · ₹2,500/sq ft · ₹3 lakh/cent · ₹8,000/month (same as the app). */
+export function formatPrice(p: { price: number; deal: 'Sale' | 'Rent'; priceUnit?: string | null }) {
+  if (p.deal === 'Rent') return `₹${p.price.toLocaleString('en-IN')}/month`;
   const trim = (n: number) => n.toFixed(2).replace(/\.?0+$/, '');
-  if (price >= 1e7) return `₹${trim(price / 1e7)} crore`;
-  if (price >= 1e5) return `₹${trim(price / 1e5)} lakh`;
-  return `₹${price.toLocaleString('en-IN')}`;
+  const amount = p.price >= 1e7 ? `₹${trim(p.price / 1e7)} crore` : p.price >= 1e5 ? `₹${trim(p.price / 1e5)} lakh` : `₹${p.price.toLocaleString('en-IN')}`;
+  return amount + ({ sqft: '/sq ft', cent: '/cent', acre: '/acre' }[p.priceUnit ?? ''] ?? '');
 }

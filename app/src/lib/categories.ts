@@ -15,17 +15,9 @@ export interface CategoryMeta {
   subLabel: string | null;
   /** "All …" chip text for the sub-type filter. */
   subAll: string;
-  /** Fixed sub-types to pick from (instead of free text) when adding a place. */
-  subOptions?: readonly string[];
   /** Shown as a tile in the home page grid (Urban services has its own card instead). */
   inGrid?: boolean;
 }
-
-/**
- * Urban services offered so far — the sub-types of the `services` category. Add new ones here
- * (and in admin/src/types.ts SERVICE_TYPES); the Urban Services page shows a section per type.
- */
-export const SERVICE_TYPES = ['Two-wheeler mechanic', 'RO water purifier service', 'Gym', 'Beauty parlour'] as const;
 
 // Ordered by everyday interest — this is the order shown across the app.
 export const CATEGORIES: CategoryMeta[] = [
@@ -39,7 +31,7 @@ export const CATEGORIES: CategoryMeta[] = [
   { key: 'government_offices', label: 'Government offices', short: 'Govt', icon: 'business', color: 'leaf', subLabel: 'Office', subAll: 'All offices' },
   {
     key: 'services', label: 'Urban services', short: 'Services', icon: 'construct', color: 'teal',
-    subLabel: 'Service', subAll: 'All services', subOptions: SERVICE_TYPES, inGrid: false,
+    subLabel: 'Service', subAll: 'All services', inGrid: false,
   },
 ];
 

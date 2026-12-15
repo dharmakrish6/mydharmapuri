@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, configured, db } from './firebase';
-import { createPlace, featuredInMonth, removePlace, rupees, setStatus, statTotal, thisMonth, todayIST, trafficTotals, unfeature, updatePlace, useJobs, usePayments, usePlaces, useProperties, useStats, useTraffic } from './data';
+import { createPlace, featuredInMonth, removePlace, rupees, serviceTypes, setStatus, statTotal, thisMonth, todayIST, trafficTotals, unfeature, updatePlace, useJobs, usePayments, usePlaces, useProperties, useStats, useTraffic } from './data';
 import { PlaceForm } from './PlaceForm';
 import { FeaturedTab } from './Featured';
 import { PaymentsTab } from './Payments';
@@ -294,6 +294,9 @@ function PendingList({ places, onApprove, onReject, onEdit }: {
           <div className="card-head">
             <span className="pill">{CATEGORY_LABEL[p.category] ?? p.category}</span>
             {p.subcategory && <span className="pill soft">{p.subcategory}</span>}
+            {p.category === 'services' && p.subcategory && !serviceTypes().includes(p.subcategory) && (
+              <span className="pill" title="Typed by the user. Approving adds it for everyone; use Edit to fix the spelling or pick an existing one.">New category</span>
+            )}
             <span className="muted small">{p.createdAt?.toDate().toLocaleString() ?? 'just now'}</span>
           </div>
           <h3><a className="place-link" href={placeHref(p.id)}>{p.name}</a></h3>

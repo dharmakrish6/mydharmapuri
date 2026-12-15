@@ -119,7 +119,7 @@ try {
 
 // ---------- Real estate: open (approved, not expired) listings, for pre-rendered pages ----------
 const propsPath = join(root, 'src', 'data', 'properties.seed.json');
-const PROP_KEEP = ['title', 'propertyType', 'deal', 'taluk', 'locality', 'size', 'price', 'negotiable', 'bedrooms',
+const PROP_KEEP = ['title', 'propertyType', 'deal', 'taluk', 'locality', 'size', 'price', 'priceUnit', 'negotiable', 'bedrooms',
   'description', 'photos', 'ownerName', 'phone', 'mapLink', 'status', 'expiresOn'];
 try {
   const res = await fetch(

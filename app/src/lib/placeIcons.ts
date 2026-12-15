@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import type { MaterialIcons } from '@expo/vector-icons';
+import { SERVICE_ICONS } from './services';
 import type { CategoryKey, Place } from './types';
 
 export type ArtIcon = ComponentProps<typeof MaterialIcons>['name'];
@@ -56,13 +57,7 @@ const BY_SUBCATEGORY: Record<CategoryKey, Record<string, ArtIcon> & { default: A
     Polytechnic: 'precision-manufacturing',
   },
   schools: { default: 'school', Government: 'school', Private: 'menu-book' },
-  services: {
-    default: 'handyman',
-    'Two-wheeler mechanic': 'two-wheeler',
-    'RO water purifier service': 'water-drop',
-    Gym: 'fitness-center',
-    'Beauty parlour': 'face-retouching-natural',
-  },
+  services: { ...SERVICE_ICONS, default: 'handyman' },
   government_offices: {
     default: 'account-balance',
     Collectorate: 'account-balance',

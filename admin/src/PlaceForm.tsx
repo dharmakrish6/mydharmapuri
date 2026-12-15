@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { serviceTypes } from './data';
 import { uploadImage } from './upload';
-import { CATEGORIES, EMPTY_DRAFT, SERVICE_TYPES, TALUKS, type Place, type PlaceDraft } from './types';
+import { CATEGORIES, EMPTY_DRAFT, TALUKS, type Place, type PlaceDraft } from './types';
 
 /** Modal form for adding a new place or editing an existing one. */
 export function PlaceForm({ initial, onSave, onCancel, inline = false }: {
@@ -84,11 +85,10 @@ export function PlaceForm({ initial, onSave, onCancel, inline = false }: {
         <div className="grid2">
           {sub && d.category === 'services' ? (
             <label>{sub} *
-              <select className="input" required value={d.subcategory ?? ''} onChange={(e) => set('subcategory', e.target.value || null)}>
-                <option value="">Choose…</option>
-                {SERVICE_TYPES.map((t) => <option key={t}>{t}</option>)}
-                {d.subcategory && !(SERVICE_TYPES as readonly string[]).includes(d.subcategory) && <option>{d.subcategory}</option>}
-              </select>
+              <input className="input" required maxLength={60} list="service-types" placeholder="Choose or type a new one" {...text('subcategory')} />
+              <datalist id="service-types">
+                {serviceTypes().map((t) => <option key={t} value={t} />)}
+              </datalist>
             </label>
           ) : sub && <label>{sub}<input className="input" placeholder="Used for the filter chips" {...text('subcategory')} /></label>}
           <label>Phone<input className="input" {...text('phone')} /></label>

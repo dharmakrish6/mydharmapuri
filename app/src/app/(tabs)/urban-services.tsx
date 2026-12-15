@@ -8,27 +8,14 @@ import { Grid } from '@/components/Grid';
 import { PlaceCard } from '@/components/PlaceCard';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Seo } from '@/components/Seo';
-import { PressableScale } from '@/components/ui';
-import { SERVICE_TYPES } from '@/lib/categories';
+import { Chip, PressableScale } from '@/components/ui';
 import { placeArtIcon } from '@/lib/placeIcons';
 import { usePlaces } from '@/lib/places';
 import { urbanSeo } from '@/lib/seo';
+import { SERVICE_TYPES } from '@/lib/services';
 import { radius, shadow, space, useTheme } from '@/theme';
 
-/** Planned service types that don't have a section yet. */
-const COMING = [
-  ['🏠', 'Home services'],
-  ['🔌', 'Electricians'],
-  ['🚰', 'Plumbers'],
-  ['❄️', 'AC & appliance repair'],
-  ['💻', 'Computer & mobile repair'],
-  ['🚗', 'Car mechanics'],
-  ['🧹', 'Cleaning & pest control'],
-  ['🎉', 'Events & wedding'],
-  ['🚚', 'Packers & movers'],
-] as const;
-
-/** Urban Services: local service providers grouped by service type, plus what's coming next. */
+/** Urban Services: local service providers grouped by service type, plus the categories still waiting for a first listing. */
 export default function UrbanServices() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
@@ -38,11 +25,20 @@ export default function UrbanServices() {
     () => places.filter((p) => p.category === 'services').sort((a, b) => b.views - a.views || a.name.localeCompare(b.name)),
     [places],
   );
-  // Known types first (fixed order), then any other type an admin has used.
+  // Types with listings: built-in ones first (fixed order), then any that users or admins added.
   const groups = useMemo(() => {
-    const types = [...SERVICE_TYPES, ...new Set(services.map((p) => p.subcategory ?? 'Other'))].filter((t, i, all) => all.indexOf(t) === i);
-    return types.map((type) => ({ type, items: services.filter((p) => (p.subcategory ?? 'Other') === type) }));
+    const byType = new Map<string, typeof services>();
+    for (const p of services) {
+      const type = p.subcategory ?? 'Other';
+      byType.set(type, [...(byType.get(type) ?? []), p]);
+    }
+    const rank = (t: string) => (SERVICE_TYPES.includes(t) ? SERVICE_TYPES.indexOf(t) : SERVICE_TYPES.length);
+    return [...byType]
+      .map(([type, items]) => ({ type, items }))
+      .sort((a, b) => rank(a.type) - rank(b.type) || a.type.localeCompare(b.type));
   }, [services]);
+  const unlisted = SERVICE_TYPES.filter((t) => !groups.some((g) => g.type === t));
+  const add = (type?: string) => router.push({ pathname: '/submit', params: { category: 'services', ...(type && { type }) } });
 
   return (
     <Animated.ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
@@ -67,7 +63,7 @@ export default function UrbanServices() {
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.tileLabel, { color: c.ink }]}>{type}</Text>
                   <Text style={[styles.tileCount, { color: c.muted }]}>
-                    {items.length ? `${items.length} listing${items.length === 1 ? '' : 's'}` : 'Listings coming soon'}
+                    {`${items.length} listing${items.length === 1 ? '' : 's'}`}
                   </Text>
                 </View>
               </View>
@@ -78,31 +74,24 @@ export default function UrbanServices() {
         {/* Providers per service type */}
         {groups.map(({ type, items }) => (
           <View key={type} style={styles.group}>
-            <Text style={[styles.groupTitle, { color: c.ink }]}>{type}s in Dharmapuri</Text>
-            {items.length ? (
-              <Grid minItemWidth={340} maxColumns={3}>
-                {items.map((p) => <PlaceCard key={p.id} place={p} />)}
-              </Grid>
-            ) : (
-              <PressableScale onPress={() => router.push('/submit')} scaleTo={0.98} style={[styles.empty, { borderColor: c.line }]}>
-                <Ionicons name="add-circle-outline" size={18} color={c.teal} />
-                <Text style={{ color: c.muted, flex: 1 }}>No {type} listings yet. Know a good one? Add it.</Text>
-              </PressableScale>
-            )}
+            <Text style={[styles.groupTitle, { color: c.ink }]}>{type === 'Other' ? 'Other services' : type} in Dharmapuri</Text>
+            <Grid minItemWidth={340} maxColumns={3}>
+              {items.map((p) => <PlaceCard key={p.id} place={p} />)}
+            </Grid>
           </View>
         ))}
 
-        {/* What's next */}
+        {/* Categories without a listing yet: tap one to add the first */}
         <View style={styles.group}>
-          <Text style={[styles.groupTitle, { color: c.ink }]}>Coming soon</Text>
-          <View style={styles.coming}>
-            {COMING.map(([emoji, label]) => (
-              <View key={label} style={[styles.comingChip, { backgroundColor: c.card, borderColor: c.line }]}>
-                <Text>{emoji}</Text>
-                <Text style={[styles.comingText, { color: c.muted }]}>{label}</Text>
-              </View>
-            ))}
+          <Text style={[styles.groupTitle, { color: c.ink }]}>Add your service</Text>
+          <Text style={[styles.addHint, { color: c.muted }]}>Be the first listed in one of these categories.</Text>
+          <View style={styles.chips}>
+            {unlisted.map((type) => <Chip key={type} label={type} onPress={() => add(type)} />)}
           </View>
+          <PressableScale onPress={() => add()} scaleTo={0.98} style={[styles.empty, { borderColor: c.line }]}>
+            <Ionicons name="add-circle-outline" size={18} color={c.teal} />
+            <Text style={{ color: c.muted, flex: 1 }}>Category not here? Add your business with your own category.</Text>
+          </PressableScale>
         </View>
       </View>
     </Animated.ScrollView>
@@ -123,7 +112,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md,
     borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed',
   },
-  coming: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  comingChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  comingText: { fontSize: 13, fontWeight: '600' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
+  addHint: { fontSize: 13.5, marginTop: -space.sm, marginBottom: space.md },
 });

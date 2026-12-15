@@ -1,7 +1,7 @@
 import { SITE_URL, breadcrumbs, type PageSeo } from '@/components/Seo';
 import { CATEGORIES, CATEGORY_BY_KEY, TALUKS, areaSlug } from './categories';
 import { jobPath, type Job } from './jobs';
-import { formatPrice, propertyPath, type Property } from './property';
+import { estimatedTotal, formatPrice, propertyPath, type Property } from './property';
 import { placePath, type CategoryKey, type Place } from './types';
 
 /** schema.org type per category, for Google rich results. */
@@ -187,10 +187,11 @@ export function urbanSeo(places: Place[]): PageSeo {
   const types = [...new Set(places.map((p) => p.subcategory).filter(Boolean))] as string[];
   // Lower-case all but the first letter, leaving acronyms like "RO" alone.
   const lower = (t: string) => t.replace(/\b([A-Z])([a-z])/g, (_, a: string, b: string) => a.toLowerCase() + b);
-  const list = types.length ? types.map(lower).join(', ') : 'local service providers';
+  // Categories are open-ended, so name only the first few.
+  const some = (n: number) => (types.length ? types.slice(0, n).map(lower).join(', ') + (types.length > n ? ' and more' : '') : 'local service providers');
   return {
-    title: `Urban Services in Dharmapuri – ${list.replace(/^./, (c) => c.toUpperCase())}`,
-    description: `${places.length || 'Local'} service providers in Dharmapuri district: ${list}. Phone numbers, addresses and directions on MyDharmapuri.`,
+    title: `Urban Services in Dharmapuri – ${some(3).replace(/^./, (c) => c.toUpperCase())}`,
+    description: `${places.length || 'Local'} service providers in Dharmapuri district: ${some(6)}. Phone numbers, addresses and directions on MyDharmapuri.`,
     path,
     jsonLd: [
       {
@@ -327,9 +328,9 @@ export function realEstateSeo(items: Property[]): PageSeo {
 export function propertySeo(p: Property): PageSeo {
   const path = propertyPath(p);
   const where = p.taluk === 'Dharmapuri' ? 'Dharmapuri' : `${p.taluk}, Dharmapuri`;
-  const title = `${p.title}, ${where} – ${formatPrice(p.price, p.deal)}`;
+  const title = `${p.title}, ${where} – ${formatPrice(p)}`;
   const description = [
-    `${p.title} (${p.size}) in ${p.locality}, ${where}. Asking ${formatPrice(p.price, p.deal)}${p.negotiable ? ', negotiable' : ''}.`,
+    `${p.title} (${p.size}) in ${p.locality}, ${where}. Asking ${formatPrice(p)}${p.negotiable ? ', negotiable' : ''}.`,
     'Posted by the owner — no brokers.',
     p.description,
   ].filter(Boolean).join(' ');
@@ -350,7 +351,7 @@ export function propertySeo(p: Property): PageSeo {
         ...(p.photos.length && { image: p.photos }),
         offers: {
           '@type': 'Offer',
-          price: p.price,
+          price: estimatedTotal(p) ?? p.price,
           priceCurrency: 'INR',
           availability: 'https://schema.org/InStock',
           businessFunction: p.deal === 'Rent' ? 'http://purl.org/goodrelations/v1#LeaseOut' : 'http://purl.org/goodrelations/v1#Sell',

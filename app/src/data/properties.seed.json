@@ -1,1 +1,25 @@
-[]
+[
+  {
+    "id": "plot-site-for-sale-in-ungaranahalli-3und",
+    "title": "Plot / Site for sale in Ungaranahalli",
+    "propertyType": "Plot / Site",
+    "deal": "Sale",
+    "taluk": "Dharmapuri",
+    "locality": "Ungaranahalli,Near Collectorate",
+    "size": "1200",
+    "price": 3500000,
+    "priceUnit": null,
+    "negotiable": false,
+    "bedrooms": null,
+    "description": "Price little negotiable",
+    "photos": [
+      "https://mydharmapuri.com/media/p-b93236e76801c7e0.jpg"
+    ],
+    "ownerName": "Adhiran",
+    "phone": "9361716653",
+    "mapLink": "https://maps.app.goo.gl/n45fTDvYsttY6Kfx9?g_st=ic",
+    "status": "approved",
+    "expiresOn": "2027-02-02",
+    "postedAt": "2026-12-03T02:36:32.289Z"
+  }
+]

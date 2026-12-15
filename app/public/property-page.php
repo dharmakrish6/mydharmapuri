@@ -29,7 +29,7 @@ if (preg_match('/^[a-z0-9-]{3,100}$/', $id)) {
     if ($s('status') === 'approved') {
       $photos = array_map(fn($v) => $v['stringValue'] ?? '', $f['photos']['arrayValue']['values'] ?? []);
       $p = ['title' => $s('title'), 'deal' => $s('deal'), 'size' => $s('size'), 'locality' => $s('locality'), 'taluk' => $s('taluk'),
-        'price' => (int) ($f['price']['integerValue'] ?? 0), 'negotiable' => $f['negotiable']['booleanValue'] ?? false,
+        'price' => (int) ($f['price']['integerValue'] ?? 0), 'unit' => $s('priceUnit') ?? 'total', 'negotiable' => $f['negotiable']['booleanValue'] ?? false,
         'description' => $s('description'), 'photo' => $photos[0] ?? null];
     }
   }
@@ -48,7 +48,7 @@ function price_text(int $n, ?string $deal): string {
   if ($n >= 100000) return '₹' . $trim($n / 100000) . ' lakh';
   return '₹' . number_format($n);
 }
-$price = price_text($p['price'], $p['deal']);
+$price = price_text($p['price'], $p['deal']) . ($p['deal'] === 'Rent' ? '' : (['sqft' => '/sq ft', 'cent' => '/cent', 'acre' => '/acre'][$p['unit']] ?? ''));
 $where = $p['taluk'] === 'Dharmapuri' ? 'Dharmapuri' : "{$p['taluk']}, Dharmapuri";
 $title = "{$p['title']}, $where – $price";
 $desc = "{$p['title']} ({$p['size']}) in {$p['locality']}, $where. Asking $price" . ($p['negotiable'] ? ', negotiable' : '')

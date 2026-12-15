@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader, goBack } from '@/components/ScreenHeader';
 import { Field, Input, Notice, SignInCard, SignedInRow } from '@/components/Form';
 import { Seo } from '@/components/Seo';
+import { ServiceTypePicker } from '@/components/ServiceTypePicker';
 import { SUBMIT_SEO } from '@/lib/seo';
 import { Chip, PressableScale } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { CATEGORIES, CATEGORY_BY_KEY, TALUKS } from '@/lib/categories';
 import { firebaseConfigured } from '@/lib/firebase';
 import { usePlaces } from '@/lib/places';
+import { SERVICE_TYPE_MAX } from '@/lib/services';
 import type { CategoryKey } from '@/lib/types';
 import { space, useTheme } from '@/theme';
 
@@ -22,9 +24,13 @@ export default function SubmitScreen() {
   const { user, ready } = useAuth();
   const { submitPlace } = usePlaces();
 
-  const [category, setCategory] = useState<CategoryKey | null>(null);
+  // Links can preselect a category: /submit?category=services&type=Plumber
+  const params = useLocalSearchParams<{ category?: string; type?: string }>();
+  const [pickedCategory, setCategory] = useState<CategoryKey | null>(null);
+  const category = pickedCategory ?? CATEGORIES.find((x) => x.key === params.category)?.key ?? null;
   const [name, setName] = useState('');
-  const [subcategory, setSubcategory] = useState('');
+  const [pickedSub, setSubcategory] = useState<string | null>(null);
+  const subcategory = pickedSub ?? params.type?.slice(0, SERVICE_TYPE_MAX) ?? '';
   const [taluk, setTaluk] = useState<string | null>(null);
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
@@ -33,7 +39,8 @@ export default function SubmitScreen() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  const valid = category && name.trim().length >= 3 && taluk && address.trim().length >= 5;
+  const valid = category && name.trim().length >= 3 && taluk && address.trim().length >= 5
+    && (category !== 'services' || subcategory.trim());
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -113,17 +120,13 @@ export default function SubmitScreen() {
               <Field label="Name *">
                 <Input value={name} onChangeText={setName} placeholder="e.g. Sri Murugan Hotel" />
               </Field>
-              {category && CATEGORY_BY_KEY[category].subLabel && (
+              {category === 'services' ? (
+                <Field label="Service category *">
+                  <ServiceTypePicker value={subcategory} onChange={setSubcategory} />
+                </Field>
+              ) : category && CATEGORY_BY_KEY[category].subLabel && (
                 <Field label={CATEGORY_BY_KEY[category].subLabel!}>
-                  {CATEGORY_BY_KEY[category].subOptions ? (
-                    <View style={styles.wrap}>
-                      {CATEGORY_BY_KEY[category].subOptions!.map((opt) => (
-                        <Chip key={opt} label={opt} color={CATEGORY_BY_KEY[category].color} active={subcategory === opt} onPress={() => setSubcategory(opt)} />
-                      ))}
-                    </View>
-                  ) : (
-                    <Input value={subcategory} onChangeText={setSubcategory} placeholder="e.g. Biryani, Eye Care, Budget…" />
-                  )}
+                  <Input value={subcategory} onChangeText={setSubcategory} maxLength={60} placeholder="e.g. Biryani, Eye Care, Budget…" />
                 </Field>
               )}
               <Field label="Area (taluk) *">

@@ -71,7 +71,7 @@ export function RealEstateTab({ items, error, act }: {
               <article key={p.id} className="panel job">
                 <header className="job-head">
                   <div>
-                    <h3>{formatPrice(p.price, p.deal)}{p.negotiable ? <span className="muted small"> · negotiable</span> : null}</h3>
+                    <h3>{formatPrice(p)}{p.negotiable ? <span className="muted small"> · negotiable</span> : null}</h3>
                     <div><strong>{p.title}</strong></div>
                     <div className="muted small">{p.propertyType} · {p.size} · {p.locality}, {p.taluk}</div>
                   </div>
