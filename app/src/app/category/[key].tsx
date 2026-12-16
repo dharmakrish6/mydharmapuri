@@ -26,7 +26,8 @@ export function generateStaticParams() {
 }
 
 export default function CategoryScreen() {
-  const { key } = useLocalSearchParams<{ key: string }>();
+  // ?type= opens one sub-type on its own, e.g. /category/services?type=Electrician
+  const { key, type } = useLocalSearchParams<{ key: string; type?: string }>();
   const meta = CATEGORY_BY_KEY[key as CategoryKey];
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
@@ -36,7 +37,10 @@ export default function CategoryScreen() {
   const [sub, setSub] = useState<string | null>(null);
   const { cols, itemWidth } = useCardColumns(space.md, space.lg);
 
-  const inCategory = useMemo(() => places.filter((p) => p.category === key), [places, key]);
+  const inCategory = useMemo(
+    () => places.filter((p) => p.category === key && (!type || (p.subcategory ?? 'Other') === type)),
+    [places, key, type],
+  );
   const taluks = useMemo(() => countBy(inCategory.map((p) => p.taluk)), [inCategory]);
   const subs = useMemo(
     () => countBy(inCategory.filter((p) => !taluk || p.taluk === taluk).map((p) => p.subcategory).filter((s): s is string => !!s)),
@@ -62,6 +66,7 @@ export default function CategoryScreen() {
 
   if (!meta) return <Redirect href="/" />;
   const tint = c[meta.color];
+  const title = type === 'Other' ? `Other ${meta.label.toLowerCase()}` : type || meta.label;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -80,13 +85,13 @@ export default function CategoryScreen() {
         ListHeaderComponent={
           <>
             <ScreenHeader
-              title={meta.label}
+              title={title}
               subtitle={`${results.length} of ${inCategory.length} listings`}
               colors={[tint, tint + 'b3']}
               icon={<Ionicons name={meta.icon} size={28} color="rgba(255,255,255,0.9)" />}
             >
               <View style={{ marginTop: space.lg }}>
-                <SearchField value={q} onChangeText={setQ} placeholder={`Search ${meta.label.toLowerCase()}…`} />
+                <SearchField value={q} onChangeText={setQ} placeholder={`Search ${title.toLowerCase()}…`} />
               </View>
             </ScreenHeader>
             <View style={styles.filters}>
@@ -96,7 +101,7 @@ export default function CategoryScreen() {
                   <Chip key={t} label={t} active={taluk === t} onPress={() => { setTaluk(t); setSub(null); }} color={meta.color} count={n} />
                 ))}
               </ChipRow>
-              {meta.subLabel && subs.length > 1 && (
+              {!type && meta.subLabel && subs.length > 1 && (
                 <ChipRow>
                   <Chip label={meta.subAll} active={!sub} onPress={() => setSub(null)} color={meta.color} />
                   {subs.map(([s, n]) => (
