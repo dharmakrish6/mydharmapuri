@@ -14,6 +14,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppDownload } from '@/components/AppPrompt';
 import { goBack } from '@/components/ScreenHeader';
 import { PlaceCard } from '@/components/PlaceCard';
 import { AdBanner } from '@/components/Ads';
@@ -207,6 +208,8 @@ export default function PlaceScreen() {
                 </View>
               </View>
             )}
+
+            <AppDownload style={{ marginTop: space.xl }} />
 
             <PressableScale href={`/area/${areaSlug(place.taluk)}`} scaleTo={0.98} style={[styles.report, { borderColor: c.line }]}>
               <Ionicons name="location-outline" size={16} color={c.leaf} />

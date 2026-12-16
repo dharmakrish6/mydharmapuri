@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Image, Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Modal, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import { useLayout } from '@/lib/layout';
 import { radius, shadow, space, useTheme } from '@/theme';
 import { useWideWeb } from './TopNav';
 import { PressableScale } from './ui';
 
 const STORE_URL = 'https://play.google.com/store/apps/details?id=com.techieqa.nammadharmapuri';
 
-const KEY = 'app-prompt-hidden-until';
+const KEY = 'app-prompt-hidden-until-2';
 const DAY = 86_400_000;
-/** Once shown, stay away for a week; after a tap on Download, for a year. */
-const DAYS_AFTER_SHOWN = 7;
+/** Shown at most once a day; after a tap on Download, not for a year. */
+const DAYS_AFTER_SHOWN = 1;
 const DAYS_AFTER_DOWNLOAD = 365;
 const DELAY_MS = 3000;
 
@@ -24,6 +25,38 @@ function hideFor(days: number) {
 function canInstall() {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   return !ios;
+}
+
+/** Open the Play Store page, and stop the pop-up for people who went to get the app. */
+export function openAppStore() {
+  try {
+    hideFor(DAYS_AFTER_DOWNLOAD);
+  } catch {
+    // Storage blocked: the pop-up never shows then anyway.
+  }
+  Linking.openURL(STORE_URL);
+}
+
+/** Website only: a permanent "Get the app" section for the page itself. */
+export function AppDownload({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { c } = useTheme();
+  const { isPhone } = useLayout();
+  if (Platform.OS !== 'web') return null;
+  return (
+    <View style={[styles.section, { backgroundColor: c.heroFrom }, shadow(c), style]}>
+      <View style={styles.sectionLogoWrap}>
+        <Image source={require('../../assets/logo-mark.png')} style={styles.sectionLogo} />
+      </View>
+      <View style={styles.sectionText}>
+        <Text style={styles.sectionTitle}>Get our Android app</Text>
+        <Text style={styles.sectionBody}>Jobs, services, real estate and places in Dharmapuri, on your phone. Free.</Text>
+      </View>
+      <PressableScale onPress={openAppStore} containerStyle={isPhone && { width: '100%' }} style={styles.sectionButton} accessibilityLabel="Download the app from Google Play">
+        <Ionicons name="logo-google-playstore" size={18} color="#122a20" />
+        <Text style={styles.sectionButtonText}>Download app</Text>
+      </PressableScale>
+    </View>
+  );
 }
 
 /** Website only: an occasional "Get the app" pop-up, centred on phones and a small card at the bottom on computers. */
@@ -52,9 +85,8 @@ export function AppPrompt() {
   if (!open || onForm) return null;
 
   const download = () => {
-    hideFor(DAYS_AFTER_DOWNLOAD);
     setOpen(false);
-    Linking.openURL(STORE_URL);
+    openAppStore();
   };
 
   const close = () => setOpen(false);
@@ -115,6 +147,14 @@ const styles = StyleSheet.create({
   title: { fontSize: 15, fontWeight: '800' },
   button: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 },
   buttonText: { color: '#fff', fontWeight: '800', fontSize: 13.5 },
+  section: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.xl },
+  sectionLogoWrap: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  sectionLogo: { width: 48, height: 48 },
+  sectionText: { flex: 1, minWidth: 180, gap: 2 },
+  sectionTitle: { color: '#fff', fontSize: 18, fontWeight: '900', letterSpacing: -0.3 },
+  sectionBody: { color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 18 },
+  sectionButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, backgroundColor: '#fff', borderRadius: 999, height: 46, paddingHorizontal: 22 },
+  sectionButtonText: { color: '#122a20', fontWeight: '800', fontSize: 15 },
   close: { padding: 6 },
   overlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
   backdrop: { backgroundColor: 'rgba(0,0,0,0.55)', outlineStyle: 'solid', outlineWidth: 0 },

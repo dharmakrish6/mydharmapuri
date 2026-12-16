@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppDownload } from '@/components/AppPrompt';
 import { Grid } from '@/components/Grid';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Seo } from '@/components/Seo';
@@ -91,6 +92,8 @@ export default function UrbanServices() {
             <Text style={{ color: c.muted, flex: 1 }}>Category not here? Add your business with your own category.</Text>
           </PressableScale>
         </View>
+
+        <AppDownload style={{ marginTop: space.xl }} />
       </View>
     </Animated.ScrollView>
   );

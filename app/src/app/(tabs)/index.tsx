@@ -14,6 +14,7 @@ import Animated, {
   Extrapolation,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppDownload } from '@/components/AppPrompt';
 import { NativeAdCard } from '@/components/Ads';
 import { FeaturedCard } from '@/components/PlaceCard';
 import { Seo } from '@/components/Seo';
@@ -155,6 +156,8 @@ export default function Home() {
             </>
           );
         })()}
+
+        <AppDownload style={{ marginBottom: space.xxl }} />
 
         {/* Categories */}
         <SectionTitle title="Explore places" />
