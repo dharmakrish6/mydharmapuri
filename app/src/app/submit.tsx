@@ -6,6 +6,7 @@ import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader, goBack } from '@/components/ScreenHeader';
 import { Field, Input, Notice, SignInCard, SignedInRow } from '@/components/Form';
+import { ListingPackages } from '@/components/ListingPackages';
 import { Seo } from '@/components/Seo';
 import { ServiceTypePicker } from '@/components/ServiceTypePicker';
 import { SUBMIT_SEO } from '@/lib/seo';
@@ -73,20 +74,23 @@ export default function SubmitScreen() {
 
   if (done) {
     return (
-      <View style={[styles.center, { backgroundColor: c.bg, paddingTop: insets.top }]}>
-        <Animated.View entering={ZoomIn.springify().damping(12)} style={[styles.doneIcon, { backgroundColor: c.leaf }]}>
-          <Ionicons name="checkmark" size={48} color="#fff" />
-        </Animated.View>
-        <Animated.Text entering={FadeInDown.delay(150)} style={[styles.doneTitle, { color: c.ink }]}>Thanks for adding it!</Animated.Text>
-        <Animated.Text entering={FadeInDown.delay(220)} style={[styles.doneBody, { color: c.muted }]}>
-          {name} has been sent for review. It will appear in the app once an admin approves it.
-        </Animated.Text>
-        <Animated.View entering={FadeInDown.delay(300)}>
-          <PressableScale onPress={() => router.replace('/')} style={[styles.primary, { backgroundColor: c.ink }]}>
-            <Text style={[styles.primaryText, { color: c.bg }]}>Back to home</Text>
+      <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={[styles.doneScroll, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + 40 }]}>
+        <View style={styles.doneTop}>
+          <Animated.View entering={ZoomIn.springify().damping(12)} style={[styles.doneIcon, { backgroundColor: c.leaf }]}>
+            <Ionicons name="checkmark" size={48} color="#fff" />
+          </Animated.View>
+          <Animated.Text entering={FadeInDown.delay(150)} style={[styles.doneTitle, { color: c.ink }]}>Thanks for adding it!</Animated.Text>
+          <Animated.Text entering={FadeInDown.delay(220)} style={[styles.doneBody, { color: c.muted }]}>
+            {name} has been sent for review. It will appear once an admin approves it, as a free listing.
+          </Animated.Text>
+        </View>
+        <Animated.View entering={FadeInDown.delay(300)} style={styles.doneInner}>
+          <ListingPackages business={{ name: name.trim(), taluk }} />
+          <PressableScale onPress={() => router.replace('/')} style={[styles.primary, { backgroundColor: c.ink, alignSelf: 'center', marginTop: space.xl }]}>
+            <Text style={[styles.primaryText, { color: c.bg }]}>Continue with free listing</Text>
           </PressableScale>
         </Animated.View>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -161,7 +165,9 @@ export default function SubmitScreen() {
 
 const styles = StyleSheet.create({
   inner: { width: '100%', maxWidth: 680, alignSelf: 'center', padding: space.lg, paddingTop: space.xl },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.md },
+  doneScroll: { paddingHorizontal: space.lg },
+  doneTop: { alignItems: 'center', gap: space.md },
+  doneInner: { width: '100%', maxWidth: 960, alignSelf: 'center' },
   doneIcon: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', marginBottom: space.md },
   doneTitle: { fontSize: 24, fontWeight: '900' },
   doneBody: { fontSize: 15, textAlign: 'center', lineHeight: 22, maxWidth: 360, marginBottom: space.lg },
