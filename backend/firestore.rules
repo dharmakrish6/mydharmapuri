@@ -183,6 +183,13 @@ service cloud.firestore {
     }
 
     // Sponsorship payments: /payments/{placeId}_{YYYY-MM}. Admin only.
+    // Sponsored banners on the website: /banners/{id}. Everyone may read the ones switched on
+    // (the website asks only for active == true); only admins see the rest and make changes.
+    match /banners/{bannerId} {
+      allow read: if resource.data.active == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
     match /payments/{paymentId} {
       allow read, write: if isAdmin();
     }

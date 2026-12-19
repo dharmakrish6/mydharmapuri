@@ -233,3 +233,20 @@ export interface Property {
   postedBy: { uid: string; name: string | null; email: string | null } | null;
   createdAt?: Timestamp;
 }
+
+/** Sponsored banner on the website: a square image, a title and an optional link. /banners/{id} */
+export interface Banner {
+  id: string;
+  title: string;
+  /** Square image URL. */
+  image: string;
+  /** Where a tap goes (http/https). Null: the banner isn't a link. */
+  url: string | null;
+  active: boolean;
+  /** Last day it shows (YYYY-MM-DD, India time); null runs until switched off. */
+  until: string | null;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+}
+
+export type BannerDraft = Pick<Banner, 'title' | 'image' | 'url' | 'active' | 'until'>;

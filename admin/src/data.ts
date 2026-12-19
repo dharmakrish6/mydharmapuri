@@ -16,7 +16,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { SERVICE_TYPES } from './types';
-import type { Payment, Place, PlaceDraft, Job, JobStatus, Property, PropertyStatus, PlaceStats, PlaceStatus, StatKey, TrafficDay } from './types';
+import type { Banner, BannerDraft, Payment, Place, PlaceDraft, Job, JobStatus, Property, PropertyStatus, PlaceStats, PlaceStatus, StatKey, TrafficDay } from './types';
 
 // ---------- Dates (all in India time) ----------
 
@@ -371,3 +371,66 @@ export function formatPrice(p: { price: number; deal: 'Sale' | 'Rent'; priceUnit
   const amount = p.price >= 1e7 ? `₹${trim(p.price / 1e7)} crore` : p.price >= 1e5 ? `₹${trim(p.price / 1e5)} lakh` : `₹${p.price.toLocaleString('en-IN')}`;
   return amount + ({ sqft: '/sq ft', cent: '/cent', acre: '/acre' }[p.priceUnit ?? ''] ?? '');
 }
+
+// ---------- Sponsored banners ----------
+
+/** Every banner (live or not), newest first. */
+export function useBanners() {
+  const [state, setState] = useState<{ banners: Banner[]; loading: boolean; error: string | null }>({ banners: [], loading: true, error: null });
+  useEffect(() => {
+    if (!db) return;
+    return onSnapshot(
+      collection(db, 'banners'),
+      (snap) => setState({
+        banners: snap.docs
+          .map((d) => ({ ...(d.data() as Omit<Banner, 'id'>), id: d.id }))
+          .sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0)),
+        loading: false,
+        error: null,
+      }),
+      (err) => setState({ banners: [], loading: false, error: err.message }),
+    );
+  }, []);
+  return state;
+}
+
+/** "example.com/offer" → "https://example.com/offer"; empty → null. Throws on anything that isn't a web address. */
+export function normalizeUrl(raw: string): string | null {
+  const v = raw.trim();
+  if (!v) return null;
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
+  let u: URL;
+  try {
+    u = new URL(withScheme);
+  } catch {
+    throw new Error('The link is not a valid web address.');
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('The link must start with https:// or http://');
+  return u.toString();
+}
+
+function cleanBanner(d: BannerDraft) {
+  const title = d.title.trim();
+  if (!title) throw new Error('Add a title.');
+  if (!d.image.trim()) throw new Error('Add a square image.');
+  return { title, image: d.image.trim(), url: normalizeUrl(d.url ?? ''), active: d.active, until: d.until || null };
+}
+
+export async function createBanner(d: BannerDraft) {
+  await addDoc(collection(db!, 'banners'), { ...cleanBanner(d), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+}
+
+export async function updateBanner(id: string, d: BannerDraft) {
+  await updateDoc(doc(db!, 'banners', id), { ...cleanBanner(d), updatedAt: serverTimestamp() });
+}
+
+export async function setBannerActive(id: string, active: boolean) {
+  await updateDoc(doc(db!, 'banners', id), { active, updatedAt: serverTimestamp() });
+}
+
+export async function removeBanner(id: string) {
+  await deleteDoc(doc(db!, 'banners', id));
+}
+
+/** Whether a banner shows on the website today. */
+export const bannerLive = (b: Banner) => b.active && (!b.until || b.until >= todayIST());

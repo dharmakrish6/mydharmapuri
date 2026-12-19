@@ -261,3 +261,12 @@ label.btn.disabled { opacity: 0.6; pointer-events: none; }
 /* Real estate tab */
 .prop-photos { display: flex; gap: 0.5rem; overflow-x: auto; margin: 0.75rem 0; }
 .prop-photos img { width: 9rem; height: 6.5rem; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+
+/* Sponsored banners */
+.image-preview.square { aspect-ratio: 1; }
+.banner-card { grid-template-columns: 6.5rem 1fr; align-items: start; }
+.banner-thumb { width: 6.5rem; aspect-ratio: 1; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); }
+.banner-body { gap: 0.4rem; min-width: 0; }
+.banner-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal label.check { display: flex; align-items: center; gap: 0.4rem; color: var(--ink); }
+.modal label.btn { display: inline-flex; justify-self: start; }
