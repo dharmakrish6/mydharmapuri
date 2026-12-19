@@ -1,5 +1,35 @@
 [
   {
+    "id": "plot-site-for-sale-in-6avs",
+    "title": "Plot / Site for sale in தர்மபுரி டு பென்னாகரம் தேசிய நெடுஞ்சாலை அருகில்",
+    "propertyType": "Plot / Site",
+    "deal": "Sale",
+    "taluk": "Dharmapuri",
+    "locality": "தர்மபுரி டு பென்னாகரம் தேசிய நெடுஞ்சாலை அருகில்",
+    "size": "1200",
+    "price": 799,
+    "priceUnit": "sqft",
+    "negotiable": false,
+    "bedrooms": null,
+    "description": "தர்மபுரி டு பென்னாகரம் தேசிய நெடுஞ்சாலை அருகில் \nசிப்காட் அமைய உள்ள இடத்திற்கு அருகாமையில்",
+    "photos": [
+      "https://mydharmapuri.com/media/p-f30bd1a6c410e690.jpg",
+      "https://mydharmapuri.com/media/p-1d3650a4daa15501.jpg",
+      "https://mydharmapuri.com/media/p-10f5b58f60456689.jpg",
+      "https://mydharmapuri.com/media/p-a37b93fc5d989444.jpg",
+      "https://mydharmapuri.com/media/p-25cbfebf2585035d.jpg",
+      "https://mydharmapuri.com/media/p-ff1ff670ee567c57.jpg",
+      "https://mydharmapuri.com/media/p-2ceb428874660a0f.jpg",
+      "https://mydharmapuri.com/media/p-d6070d43b09cc662.jpg"
+    ],
+    "ownerName": "Shanmugam",
+    "phone": "9445698200",
+    "mapLink": null,
+    "status": "approved",
+    "expiresOn": "2027-02-15",
+    "postedAt": "2026-12-17T08:26:51.517Z"
+  },
+  {
     "id": "plot-site-for-sale-in-ungaranahalli-3und",
     "title": "Plot / Site for sale in Ungaranahalli",
     "propertyType": "Plot / Site",

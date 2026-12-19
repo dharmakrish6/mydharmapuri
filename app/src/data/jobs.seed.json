@@ -1,5 +1,37 @@
 [
   {
+    "id": "yoga-instructor-krish-yoga-vidhyaalaya-virupatchipuram-781b",
+    "title": "Yoga instructor",
+    "businessName": "Krish Yoga Vidhyaalaya (Virupatchipuram)",
+    "placeId": "iQittZYwS8SqBH8qdxis",
+    "taluk": "Dharmapuri",
+    "address": "Pattalamman Koil Main Road, Virupatchipuram, Dharmapuri",
+    "jobType": "Full-time",
+    "salary": "15000",
+    "openings": 2,
+    "description": "Degree or diploma or certificate course in Yoga. Fresher or experienced",
+    "phone": "+91 9543179499",
+    "status": "approved",
+    "expiresOn": "2027-01-16",
+    "postedAt": "2026-12-17T11:59:41.745Z"
+  },
+  {
+    "id": "driver-garuda-call-taxi-cabs-6wcr",
+    "title": "Driver",
+    "businessName": "Garuda Call Taxi & Cabs",
+    "placeId": "HoRaEWQi4yr83wxkdNjz",
+    "taluk": "Dharmapuri",
+    "address": "2/495, Valluvar Nagar, A.Jettihalli, Dharmapuri, Tamil Nadu 636705",
+    "jobType": "Full-time",
+    "salary": "18,000 to 20,000 / month",
+    "openings": null,
+    "description": "Batch licence must \nGood driving skill \nBasic vehicle maintenance",
+    "phone": "6383009090",
+    "status": "approved",
+    "expiresOn": "2027-01-16",
+    "postedAt": "2026-12-17T07:18:40.538Z"
+  },
+  {
     "id": "retail-sales-officer-rso-reliance-digital-f08y",
     "title": "Retail Sales Officer (RSO)",
     "businessName": "Reliance Digital",
