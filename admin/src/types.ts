@@ -110,6 +110,8 @@ export interface Place {
   source: 'import' | 'user' | 'admin';
   submittedBy: { uid: string; name: string | null; email: string | null } | null;
   createdAt?: Timestamp;
+  /** When an admin approved it. Missing on places approved before Dec 2026 and on ones added already live. */
+  approvedAt?: Timestamp;
   updatedAt?: Timestamp;
 }
 

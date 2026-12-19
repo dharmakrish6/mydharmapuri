@@ -1,16 +1,16 @@
 import { placeHref } from './links';
 import { useMemo, useState } from 'react';
-import { monthLabel, monthsEnding, shiftMonth, statTotal, thisMonth, trafficTotals, useStats, useTraffic } from './data';
+import { dayIST, fmtDate, monthLabel, monthsEnding, rupees, shiftMonth, statTotal, thisMonth, trafficTotals, useStats, useToday, useTraffic } from './data';
 import { MonthPicker } from './MonthPicker';
 import { BarChart, Tile } from './Payments';
-import { CATEGORIES, CATEGORY_LABEL, STAT_KEYS, type Place, type PlaceStats, type StatKey } from './types';
+import { CATEGORIES, CATEGORY_LABEL, STAT_KEYS, type Payment, type Place, type PlaceStats, type StatKey } from './types';
 
 const TREND_MONTHS = 6;
 type Counts = Record<StatKey, number>;
 const zero = (): Counts => ({ views: 0, calls: 0, directions: 0, shares: 0 });
 
 /** Monthly clicks per business: views, calls, directions and shares from the app. */
-export function AnalyticsTab({ places }: { places: Place[] }) {
+export function AnalyticsTab({ places, payments, paymentsError }: { places: Place[]; payments: Payment[]; paymentsError: string | null }) {
   const [month, setMonth] = useState(thisMonth);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('');
@@ -83,6 +83,8 @@ export function AnalyticsTab({ places }: { places: Place[] }) {
 
   return (
     <div className="stack">
+      <TodayPanel places={places} payments={payments} paymentsError={paymentsError} />
+
       <div className="toolbar">
         <MonthPicker month={month} onChange={setMonth} />
         <div className="spacer" />
@@ -155,6 +157,43 @@ export function AnalyticsTab({ places }: { places: Place[] }) {
       )}
       <p className="muted small">
         Views count once per visitor session; calls, directions and shares count the first tap per session. Months are in India time.
+      </p>
+    </div>
+  );
+}
+
+/** What happened today (India time), whichever month is picked below. */
+function TodayPanel({ places, payments, paymentsError }: { places: Place[]; payments: Payment[]; paymentsError: string | null }) {
+  const today = useToday();
+  const yesterday = new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10);
+  const { days, loading, error } = useTraffic(today.slice(0, 7));
+  const prev = useTraffic(yesterday.slice(0, 7)); // a different month on the 1st
+  const now = trafficTotals(days.filter((d) => d.id === today));
+  const before = trafficTotals(prev.days.filter((d) => d.id === yesterday));
+
+  const requested = places.filter((p) => p.source === 'user' && dayIST(p.createdAt) === today);
+  const waiting = requested.filter((p) => p.status === 'pending').length;
+  const approved = places.filter((p) => p.status === 'approved' && dayIST(p.approvedAt) === today);
+  const paid = payments.filter((p) => p.paidOn === today);
+  const fmt = (n: number) => n.toLocaleString('en-IN');
+  const visits = (n: number) => (loading || error ? '—' : fmt(n));
+  const was = (n: number) => !prev.loading && !prev.error && <span className="muted small">{fmt(n)} yesterday</span>;
+
+  return (
+    <div className="panel">
+      <h3>Today · {fmtDate(today)}</h3>
+      {error && <p className="error">{error}</p>}
+      {paymentsError && <p className="error">{paymentsError}</p>}
+      <section className="stats">
+        <Tile label="Places requested" value={fmt(requested.length)} sub={requested.length > 0 && <span className="muted small">{fmt(waiting)} waiting for review</span>} />
+        <Tile label="Places approved" value={fmt(approved.length)} />
+        <Tile label="Payments received" value={paymentsError ? '—' : fmt(paid.length)} sub={paid.length > 0 && <span className="muted small">{rupees(paid.reduce((n, p) => n + p.amount, 0))}</span>} />
+        <Tile label="Page views" value={visits(now.views)} sub={was(before.views)} />
+        <Tile label="Visitors" value={visits(now.visits)} sub={was(before.visits)} />
+      </section>
+      <p className="muted small">
+        Requested counts places sent in by users; approved counts places you approved today, whenever they were sent.
+        Payments go by their paid-on date.
       </p>
     </div>
   );

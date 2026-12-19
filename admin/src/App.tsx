@@ -238,7 +238,7 @@ function Dashboard({ user }: { user: User }) {
         ) : tab === 'realestate' ? (
           <RealEstateTab items={properties} error={propertiesError} act={act} />
         ) : tab === 'analytics' ? (
-          <AnalyticsTab places={places} />
+          <AnalyticsTab places={places} payments={payments} paymentsError={paymentsError} />
         ) : tab === 'pending' ? (
           <PendingList
             places={pending}

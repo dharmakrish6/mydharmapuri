@@ -12,6 +12,7 @@ import {
   updateDoc,
   where,
   writeBatch,
+  type Timestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { SERVICE_TYPES } from './types';
@@ -21,6 +22,18 @@ import type { Payment, Place, PlaceDraft, Job, JobStatus, Property, PropertyStat
 
 /** Today as YYYY-MM-DD in IST. */
 export const todayIST = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+/** The IST day (YYYY-MM-DD) a Firestore timestamp falls on. */
+export const dayIST = (t: Timestamp | null | undefined) =>
+  t ? new Date(t.toMillis() + 330 * 60_000).toISOString().slice(0, 10) : null;
+/** todayIST() that moves on at midnight while the page stays open. */
+export function useToday() {
+  const [today, setToday] = useState(todayIST);
+  useEffect(() => {
+    const timer = setInterval(() => setToday(todayIST()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  return today;
+}
 /** This month as YYYY-MM in IST. */
 export const thisMonth = () => todayIST().slice(0, 7);
 
@@ -151,14 +164,19 @@ export async function createPlace(draft: PlaceDraft) {
   });
 }
 
+/** Stamps the approval time when a place that wasn't live becomes approved (later edits keep the original). */
+const approvalStamp = (id: string, status: PlaceStatus) =>
+  status === 'approved' && known.find((p) => p.id === id)?.status !== 'approved' ? { approvedAt: serverTimestamp() } : {};
+
 export async function updatePlace(id: string, draft: PlaceDraft) {
-  await updateDoc(doc(db!, 'places', id), { ...clean(draft), slug: slugFor(id, draft.name.trim(), draft.taluk), updatedAt: serverTimestamp() });
+  await updateDoc(doc(db!, 'places', id), { ...clean(draft), slug: slugFor(id, draft.name.trim(), draft.taluk), ...approvalStamp(id, draft.status), updatedAt: serverTimestamp() });
 }
 
 export async function setStatus(id: string, status: PlaceStatus) {
   const p = known.find((x) => x.id === id);
   await updateDoc(doc(db!, 'places', id), {
     status,
+    ...approvalStamp(id, status),
     ...(p && !p.slug && { slug: newSlug(p.name, p.taluk, id) }), // user submissions get their URL on review
     updatedAt: serverTimestamp(),
   });

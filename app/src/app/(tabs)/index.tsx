@@ -104,7 +104,7 @@ export default function Home() {
               JOBS · SERVICES · REAL ESTATE · PLACES
             </Animated.Text>
             <Animated.Text entering={FadeInDown.delay(140).duration(600)} style={[styles.heroTitle, { fontSize: layout.pick({ xs: 36, sm: 44, md: 54, lg: 60 }), lineHeight: layout.pick({ xs: 40, sm: 48, md: 58, lg: 64 }) }]}>
-              Discover{'\n'}Dharmapuri
+              Namma{'\n'}Dharmapuri
             </Animated.Text>
             <Animated.Text entering={FadeInDown.delay(200).duration(600)} style={styles.heroSub}>
               {[jobs.length ? `${jobs.length} job${jobs.length === 1 ? '' : 's'}` : null, `${counts.services ?? 0} service providers`, properties.length ? `${properties.length} properties` : null, `${places.length} listings · ${areas} areas`].filter(Boolean).join(' · ')}
