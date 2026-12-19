@@ -1,5 +1,6 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
+import { ADSENSE_CLIENT } from '@/components/Ads';
 
 // Root HTML for every statically rendered web page (web only).
 // headNodes/bodyNodes carry the app's JS bundles and styles — without them the page never
@@ -19,6 +20,8 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: 'body{background-color:#f2f3ec}@media (prefers-color-scheme: dark){body{background-color:#0c1512}}' }} />
+        {/* Google AdSense (loads in the background; ads only appear in the spots placed by components/Ads.tsx). */}
+        <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`} crossOrigin="anonymous" />
         {headNodes}
       </head>
       <body {...bodyAttributes}>

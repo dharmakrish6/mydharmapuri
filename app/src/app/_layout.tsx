@@ -1,4 +1,7 @@
+import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import * as Font from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdsProvider } from '@/components/Ads';
@@ -11,7 +14,16 @@ import { PropertyProvider } from '@/lib/property';
 import { usePageVisitCounter } from '@/lib/traffic';
 import { useTheme } from '@/theme';
 
+// Website: register the icon fonts before anything renders. Otherwise the pre-built pages show icons as
+// empty (no font at build time) while the browser, which has loaded the font by then, draws the glyphs,
+// and React reports a hydration mismatch (error #418) on every page.
+// (Fonts registered during the build must be registered inside the page render.)
+const loadIconFonts = () => Font.loadAsync({ ...Ionicons.font, ...MaterialIcons.font }).catch(() => {});
+const prebuilding = Platform.OS === 'web' && typeof window === 'undefined';
+if (Platform.OS === 'web' && !prebuilding) loadIconFonts();
+
 export default function RootLayout() {
+  if (prebuilding) loadIconFonts();
   const { c, isDark } = useTheme();
   usePageVisitCounter();
   return (
