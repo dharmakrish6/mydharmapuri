@@ -17,10 +17,10 @@ import { radius, shadow, space, useInBrowser, useTheme } from '@/theme';
 export const ADSENSE_CLIENT = 'ca-pub-7096292729380486';
 
 const SLOTS = {
-  /** Responsive display unit: under lists and on detail pages. */
-  banner: '',
-  /** Responsive display unit shown as a card between listings. Falls back to `banner`. */
-  card: '',
+  /** Responsive display unit ("Native Ads" in AdSense): under lists and on detail pages. */
+  banner: '4295138961',
+  /** Multiplex unit (a grid of small ads, format "autorelaxed"): the card spot on the home page. */
+  card: '8246313060',
 };
 
 declare global {
@@ -36,7 +36,7 @@ export function AdsProvider({ children }: { children: ReactNode }) {
 type Status = 'waiting' | 'filled' | 'empty';
 
 /** One AdSense unit. Takes no space until Google fills it (ad blockers and unfilled spots leave nothing behind). */
-function AdSenseUnit({ slot, onStatus }: { slot: string; onStatus: (s: Status) => void }) {
+function AdSenseUnit({ slot, multiplex = false, onStatus }: { slot: string; multiplex?: boolean; onStatus: (s: Status) => void }) {
   const ref = useRef<HTMLModElement | null>(null);
   useEffect(() => {
     const ins = ref.current;
@@ -63,8 +63,7 @@ function AdSenseUnit({ slot, onStatus }: { slot: string; onStatus: (s: Status) =
       style={{ display: 'block', width: '100%' }}
       data-ad-client={ADSENSE_CLIENT}
       data-ad-slot={slot}
-      data-ad-format="auto"
-      data-full-width-responsive="true"
+      {...(multiplex ? { 'data-ad-format': 'autorelaxed' } : { 'data-ad-format': 'auto', 'data-full-width-responsive': 'true' })}
     />
   );
 }
@@ -148,6 +147,7 @@ export function NativeAdCard({ style }: { style?: object }) {
 
 function AdSenseCard({ style }: { style?: object }) {
   const { c } = useTheme();
+  const multiplex = !!SLOTS.card;
   const slot = SLOTS.card || SLOTS.banner;
   const { show, filled, onStatus } = useAd(slot);
   if (!show) return null;
@@ -157,7 +157,7 @@ function AdSenseCard({ style }: { style?: object }) {
       accessibilityLabel={filled ? 'Advertisement' : undefined}
     >
       {filled && <Text style={[styles.label, { color: c.muted }]}>Advertisement</Text>}
-      <AdSenseUnit slot={slot} onStatus={onStatus} />
+      <AdSenseUnit slot={slot} multiplex={multiplex} onStatus={onStatus} />
     </View>
   );
 }
