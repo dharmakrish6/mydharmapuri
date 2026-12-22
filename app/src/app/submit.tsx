@@ -8,6 +8,7 @@ import { ScreenHeader, goBack } from '@/components/ScreenHeader';
 import { Field, Input, Notice, SignInCard, SignedInRow } from '@/components/Form';
 import { ListingPackages } from '@/components/ListingPackages';
 import { SimilarPlaces } from '@/components/SimilarPlaces';
+import { TourzinInvite, isTravelBusiness } from '@/components/TourzinInvite';
 import { Seo } from '@/components/Seo';
 import { ServiceTypePicker } from '@/components/ServiceTypePicker';
 import { SUBMIT_SEO } from '@/lib/seo';
@@ -120,6 +121,8 @@ export default function SubmitScreen() {
     setDone(true);
   });
 
+  const travel = isTravelBusiness(name, subcategory);
+
   if (done) {
     return (
       <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={[styles.doneScroll, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + 40 }]}>
@@ -137,6 +140,7 @@ export default function SubmitScreen() {
           </Animated.Text>
         </View>
         <Animated.View entering={FadeInDown.delay(300)} style={styles.doneInner}>
+          {travel && <TourzinInvite />}
           <ListingPackages business={{ name: name.trim(), taluk }} />
           <PressableScale onPress={() => router.replace('/')} style={[styles.primary, { backgroundColor: c.ink, alignSelf: 'center', marginTop: space.xl }]}>
             <Text style={[styles.primaryText, { color: c.bg }]}>{updating ? 'Back to home' : 'Continue with free listing'}</Text>
@@ -208,6 +212,7 @@ export default function SubmitScreen() {
                   <Input value={subcategory} onChangeText={setSubcategory} maxLength={60} placeholder="e.g. Biryani, Eye Care, Budget…" />
                 </Field>
               )}
+              {travel && !updating && <TourzinInvite compact />}
               <Field label="Area (taluk) *">
                 <View style={styles.wrap}>
                   {TALUKS.map((t) => <Chip key={t} label={t} active={taluk === t} onPress={() => setTaluk(t)} />)}
