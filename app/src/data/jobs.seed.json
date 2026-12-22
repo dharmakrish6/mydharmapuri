@@ -1,5 +1,21 @@
 [
   {
+    "id": "sales-intern-muthoot-finance-x1fr",
+    "title": "Sales Intern",
+    "businessName": "Muthoot Finance",
+    "placeId": null,
+    "taluk": "Dharmapuri",
+    "address": "Dharmapuri,Indur,Pennagaram,Eriyur,Papparapatti,Karimangalam,Kambainallur,Kadathur,Nallampalli,Periyampatti",
+    "jobType": "Full-time",
+    "salary": "14000",
+    "openings": 10,
+    "description": "Fresher and Experienced Welcome for Internview",
+    "phone": "7010233129",
+    "status": "approved",
+    "expiresOn": "2027-01-21",
+    "postedAt": "2026-12-22T12:00:04.966Z"
+  },
+  {
     "id": "yoga-instructor-krish-yoga-vidhyaalaya-virupatchipuram-781b",
     "title": "Yoga instructor",
     "businessName": "Krish Yoga Vidhyaalaya (Virupatchipuram)",

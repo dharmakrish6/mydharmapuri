@@ -11,6 +11,8 @@ import { JobsTab } from './Jobs';
 import { RealEstateTab } from './RealEstate';
 import { BannersTab } from './Banners';
 import { UsersTab } from './Users';
+import { Sidebar } from './Sidebar';
+import { PAGES, type Tab } from './pages';
 import { PlaceUpdates } from './PlaceUpdates';
 import { findSimilarPlaces } from './similar';
 import { PlaceDetail, type Section } from './PlaceDetail';
@@ -77,7 +79,11 @@ function Center({ children }: { children: React.ReactNode }) {
   return <div className="center"><div className="center-card">{children}</div></div>;
 }
 
-type Tab = 'pending' | 'all' | 'featured' | 'payments' | 'jobs' | 'realestate' | 'banners' | 'users' | 'analytics';
+const TAB_KEY = 'admin.tab';
+const savedTab = (): Tab => {
+  const t = localStorage.getItem(TAB_KEY);
+  return t && t in PAGES ? (t as Tab) : 'pending';
+};
 
 /** #/place/{id}[/edit|/payments] opens one business; anything else shows the tabs. */
 function readRoute(): { id: string; section: Section } | null {
@@ -120,12 +126,16 @@ function Dashboard({ user }: { user: User }) {
     return { month: trafficTotals(trafficDays).views, today: trafficTotals(trafficDays.filter((d) => d.id === today)).views };
   }, [trafficDays]);
   const clicksThisMonth = useMemo(() => new Map(monthStats.map((s) => [s.placeId, statTotal(s)])), [monthStats]);
-  const [tab, setTabState] = useState<Tab>('pending');
+  const [tab, setTabState] = useState<Tab>(savedTab);
+  const [menuOpen, setMenuOpen] = useState(false);
   const route = useRoute();
   const opened = route ? places.find((p) => p.id === route.id) : undefined;
   const setTab = (t: Tab) => {
     setTabState(t);
+    localStorage.setItem(TAB_KEY, t);
+    setMenuOpen(false);
     closePlace();
+    window.scrollTo(0, 0);
   };
   const [editing, setEditing] = useState<Place | 'new' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -166,31 +176,32 @@ function Dashboard({ user }: { user: User }) {
 
   return (
     <div className="layout">
-      <header className="topbar">
-        <div className="brand"><img className="brand-mark" src="/logo.png" alt="" /><strong>Admin</strong></div>
-        <nav className="tabs">
-          <button className={!route && tab === 'pending' ? 'tab active' : 'tab'} onClick={() => setTab('pending')}>
-            Pending {pending.length + placeUpdates.length > 0 && <span className="pill warn">{pending.length + placeUpdates.length}</span>}
-          </button>
-          <button className={route || tab === 'all' ? 'tab active' : 'tab'} onClick={() => setTab('all')}>All places</button>
-          <button className={!route && tab === 'featured' ? 'tab active' : 'tab'} onClick={() => setTab('featured')}>Featured</button>
-          <button className={!route && tab === 'payments' ? 'tab active' : 'tab'} onClick={() => setTab('payments')}>
-            Payments {stats.due > 0 && <span className="pill warn">{rupees(stats.due)}</span>}
-          </button>
-          <button className={!route && tab === 'jobs' ? 'tab active' : 'tab'} onClick={() => setTab('jobs')}>
-            Jobs {pendingJobs > 0 && <span className="pill warn">{pendingJobs}</span>}
-          </button>
-          <button className={!route && tab === 'realestate' ? 'tab active' : 'tab'} onClick={() => setTab('realestate')}>
-            Real estate {pendingProps > 0 && <span className="pill warn">{pendingProps}</span>}
-          </button>
-          <button className={!route && tab === 'banners' ? 'tab active' : 'tab'} onClick={() => setTab('banners')}>Banners</button>
-          <button className={!route && tab === 'users' ? 'tab active' : 'tab'} onClick={() => setTab('users')}>Users</button>
-          <button className={!route && tab === 'analytics' ? 'tab active' : 'tab'} onClick={() => setTab('analytics')}>Analytics</button>
-        </nav>
-        <div className="spacer" />
-        <button className="btn primary" onClick={() => setEditing('new')}>+ Add place</button>
-        <span className="muted small hide-sm">{user.email}</span>
-        <button className="btn ghost" onClick={() => signOut(auth!)}>Sign out</button>
+      <Sidebar
+        active={route ? 'all' : tab}
+        badges={{
+          pending: pending.length + placeUpdates.length || undefined,
+          payments: stats.due > 0 ? rupees(stats.due) : undefined,
+          jobs: pendingJobs || undefined,
+          realestate: pendingProps || undefined,
+        }}
+        email={user.email}
+        open={menuOpen}
+        onPick={setTab}
+        onAdd={() => { setMenuOpen(false); setEditing('new'); }}
+        onSignOut={() => signOut(auth!)}
+        onClose={() => setMenuOpen(false)}
+      />
+
+      <div className="main-col">
+      <header className="page-head">
+        <button className="icon-btn menu-btn" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </button>
+        <div className="page-title">
+          <h1>{route ? (opened?.name ?? 'Place') : PAGES[tab].title}</h1>
+          <p className="muted small">{route ? 'Listing details, edits and payments.' : PAGES[tab].hint}</p>
+        </div>
+        {!route && tab === 'all' && <button className="btn primary" onClick={() => setEditing('new')}>+ Add place</button>}
       </header>
 
       <main className="content">
@@ -214,7 +225,7 @@ function Dashboard({ user }: { user: User }) {
             <div className="empty">This place doesn't exist any more. <a href="#">Back to all places</a></div>
           )
         ) : <>
-        <section className="stats">
+        {(tab === 'pending' || tab === 'all' || tab === 'featured') && <section className="stats">
           <Stat label="Live places" value={stats.approved} />
           <Stat label="Waiting review" value={pending.length} tone={pending.length ? 'warn' : undefined} />
           <Stat label="Featured" value={stats.featured} />
@@ -222,7 +233,7 @@ function Dashboard({ user }: { user: User }) {
           <Stat label="Page visits this month" value={traffic.month.toLocaleString('en-IN')} />
           <Stat label="Clicks this month" value={stats.clicks.toLocaleString('en-IN')} />
           <Stat label="Payments due this month" value={rupees(stats.due)} tone={stats.due ? 'warn' : undefined} />
-        </section>
+        </section>}
 
         {error && <p className="error">{error}</p>}
         {paymentsError && (tab === 'payments' || tab === 'featured') && <p className="error">{paymentsError}</p>}
@@ -276,6 +287,7 @@ function Dashboard({ user }: { user: User }) {
         )}
         </>}
       </main>
+      </div>
 
       {editing && (
         <PlaceForm
