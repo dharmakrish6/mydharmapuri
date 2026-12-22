@@ -1,7 +1,7 @@
 /** Listing packages offered after a business is added. Paid ones are arranged and paid for on WhatsApp. */
 
-export const SALES_WHATSAPP = '919742379422';
-export const SALES_PHONE_LABEL = '+91 97423 79422';
+export const SALES_WHATSAPP = '919742623472';
+export const SALES_PHONE_LABEL = '+91 97426 23472';
 
 export interface ListingPackage {
   id: string;
