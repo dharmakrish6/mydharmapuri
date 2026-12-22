@@ -265,3 +265,25 @@ export interface PlaceUpdate {
   submittedBy: { uid: string; name: string | null; email: string | null } | null;
   createdAt?: Timestamp;
 }
+
+/** A signed-in user of the Android app: /userProfiles/{uid}. */
+export interface UserProfile {
+  id: string;
+  name: string | null;
+  email: string | null;
+  /** 10 digits, without +91; missing until the user adds it. */
+  phone?: string | null;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+}
+
+/** One search by a signed-in app user: /searchLogs/{id}. */
+export interface SearchLog {
+  id: string;
+  uid: string;
+  query: string;
+  /** A category key ("restaurants"), "area:Harur", or null for the main search. */
+  category: string | null;
+  results: number;
+  createdAt?: Timestamp;
+}

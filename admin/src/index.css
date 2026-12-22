@@ -281,3 +281,12 @@ table.diff td.new { background: color-mix(in srgb, var(--leaf) 12%, transparent)
 .dup-hint { font-size: 0.84rem; padding: 0.5rem 0.7rem; border-radius: 0.6rem; background: color-mix(in srgb, var(--orange) 14%, transparent); }
 .update-card { align-content: start; align-items: start; }
 .update-card .actions { align-items: center; }
+
+/* Users */
+.link-btn { background: none; border: 0; padding: 0; color: var(--leaf); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.link-btn:hover { text-decoration: underline; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+tr.details > td { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+table.inner th { position: static; background: transparent; }
+.report-bar { flex: 1; height: 0.5rem; margin: 0 0.6rem; border-radius: 999px; background: color-mix(in srgb, var(--muted) 18%, transparent); overflow: hidden; }
+.report-bar > span { display: block; height: 100%; background: var(--leaf); border-radius: 999px; }

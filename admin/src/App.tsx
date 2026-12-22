@@ -10,6 +10,7 @@ import { AnalyticsTab } from './Analytics';
 import { JobsTab } from './Jobs';
 import { RealEstateTab } from './RealEstate';
 import { BannersTab } from './Banners';
+import { UsersTab } from './Users';
 import { PlaceUpdates } from './PlaceUpdates';
 import { findSimilarPlaces } from './similar';
 import { PlaceDetail, type Section } from './PlaceDetail';
@@ -76,7 +77,7 @@ function Center({ children }: { children: React.ReactNode }) {
   return <div className="center"><div className="center-card">{children}</div></div>;
 }
 
-type Tab = 'pending' | 'all' | 'featured' | 'payments' | 'jobs' | 'realestate' | 'banners' | 'analytics';
+type Tab = 'pending' | 'all' | 'featured' | 'payments' | 'jobs' | 'realestate' | 'banners' | 'users' | 'analytics';
 
 /** #/place/{id}[/edit|/payments] opens one business; anything else shows the tabs. */
 function readRoute(): { id: string; section: Section } | null {
@@ -183,6 +184,7 @@ function Dashboard({ user }: { user: User }) {
             Real estate {pendingProps > 0 && <span className="pill warn">{pendingProps}</span>}
           </button>
           <button className={!route && tab === 'banners' ? 'tab active' : 'tab'} onClick={() => setTab('banners')}>Banners</button>
+          <button className={!route && tab === 'users' ? 'tab active' : 'tab'} onClick={() => setTab('users')}>Users</button>
           <button className={!route && tab === 'analytics' ? 'tab active' : 'tab'} onClick={() => setTab('analytics')}>Analytics</button>
         </nav>
         <div className="spacer" />
@@ -245,6 +247,8 @@ function Dashboard({ user }: { user: User }) {
           <RealEstateTab items={properties} error={propertiesError} act={act} />
         ) : tab === 'banners' ? (
           <BannersTab banners={banners} loading={bannersLoading} error={bannersError} act={act} />
+        ) : tab === 'users' ? (
+          <UsersTab />
         ) : tab === 'analytics' ? (
           <AnalyticsTab places={places} payments={payments} paymentsError={paymentsError} />
         ) : tab === 'pending' ? (

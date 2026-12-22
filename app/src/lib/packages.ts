@@ -8,7 +8,7 @@ export interface ListingPackage {
   name: string;
   /** Price in rupees; 0 is free. */
   price: number;
-  per: 'month' | 'post' | null;
+  per: 'month' | 'report' | null;
   benefits: string[];
 }
 
@@ -18,7 +18,18 @@ export const PACKAGES: ListingPackage[] = [
   { id: 'premium', name: 'Premium Listing', price: 399, per: 'month', benefits: ['Top placement', 'Multiple photos', 'Website & social links'] },
   { id: 'banner', name: 'Sponsored Banner', price: 999, per: 'month', benefits: ['Banner advertisement on the website'] },
   { id: 'homepage', name: 'Homepage Promotion', price: 1499, per: 'month', benefits: ['Homepage visibility and promotion'] },
-  { id: 'article', name: 'Sponsored Article', price: 999, per: 'post', benefits: ['An article promoting your business'] },
+  {
+    id: 'insights',
+    name: 'Customer Search Insights',
+    price: 499,
+    per: 'report',
+    benefits: [
+      'What people in Dharmapuri search for in your category',
+      'Searches by area, week and top keywords',
+      'Demand we could not match: customers you can win',
+      'Sent on WhatsApp whenever you ask',
+    ],
+  },
 ];
 
 export const packagePrice = (p: ListingPackage) =>

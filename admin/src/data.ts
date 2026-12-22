@@ -7,6 +7,8 @@ import {
   documentId,
   onSnapshot,
   query,
+  orderBy,
+  limit,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -16,6 +18,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { SERVICE_TYPES } from './types';
+import type { SearchLog, UserProfile } from './types';
 import type { Banner, BannerDraft, Payment, Place, PlaceDraft, PlaceUpdate, Job, JobStatus, Property, PropertyStatus, PlaceStats, PlaceStatus, StatKey, TrafficDay } from './types';
 
 // ---------- Dates (all in India time) ----------
@@ -466,4 +469,41 @@ export async function applyPlaceUpdate(u: PlaceUpdate) {
 
 export async function dismissPlaceUpdate(id: string) {
   await deleteDoc(doc(db!, 'placeUpdates', id));
+}
+
+// ---------- App users (Android app sign-ins) ----------
+
+export function useUserProfiles() {
+  const [state, setState] = useState<{ users: UserProfile[]; loading: boolean; error: string | null }>({ users: [], loading: true, error: null });
+  useEffect(() => {
+    if (!db) return;
+    return onSnapshot(
+      collection(db, 'userProfiles'),
+      (snap) => setState({
+        users: snap.docs.map((d) => ({ ...(d.data() as Omit<UserProfile, 'id'>), id: d.id })),
+        loading: false,
+        error: null,
+      }),
+      (err) => setState({ users: [], loading: false, error: err.message }),
+    );
+  }, []);
+  return state;
+}
+
+/** The latest searches by signed-in app users, newest first. */
+export function useSearchLogs(max = 3000) {
+  const [state, setState] = useState<{ logs: SearchLog[]; loading: boolean; error: string | null }>({ logs: [], loading: true, error: null });
+  useEffect(() => {
+    if (!db) return;
+    return onSnapshot(
+      query(collection(db, 'searchLogs'), orderBy('createdAt', 'desc'), limit(max)),
+      (snap) => setState({
+        logs: snap.docs.map((d) => ({ ...(d.data() as Omit<SearchLog, 'id'>), id: d.id })),
+        loading: false,
+        error: null,
+      }),
+      (err) => setState({ logs: [], loading: false, error: err.message }),
+    );
+  }, [max]);
+  return state;
 }

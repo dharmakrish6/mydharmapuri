@@ -221,6 +221,47 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Saved places of a signed-in app user: /savedPlaces/{uid} = { placeIds, updatedAt }.
+    // Private to that user; admins have no need to read them.
+    match /savedPlaces/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['placeIds', 'updatedAt'])
+        && request.resource.data.placeIds is list
+        && request.resource.data.placeIds.size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // App user profiles: /userProfiles/{uid} = { name, email, phone, createdAt, updatedAt }.
+    // Created at sign-in; phone (10 digits) is added later and may be missing.
+    // The user writes their own; admins read them for follow-up calls (admin "Users" tab).
+    match /userProfiles/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'phone', 'createdAt', 'updatedAt'])
+        && optStr(request.resource.data.get('name', null), 120)
+        && optStr(request.resource.data.get('email', null), 200)
+        && (request.resource.data.get('phone', null) == null
+            || (request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9]{10}$')))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+
+    // What signed-in app users search: /searchLogs/{id} = { uid, query, category, results, createdAt }.
+    // Written once by the user, read by admins (and the user, to delete their own).
+    match /searchLogs/{logId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'query', 'category', 'results', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && str(request.resource.data.query, 100)
+        && optStr(request.resource.data.get('category', null), 40)
+        && request.resource.data.results is int
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
     match /admins/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow write: if false; // managed only with the Admin SDK script
