@@ -1,20 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   addDoc,
   collection,
   deleteDoc,
   doc,
   documentId,
+  getDocs,
+  getDocsFromCache,
   onSnapshot,
   query,
-  orderBy,
-  limit,
   serverTimestamp,
   setDoc,
   updateDoc,
   where,
   writeBatch,
-  type Timestamp,
+  Timestamp,
+  type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { SERVICE_TYPES } from './types';
@@ -473,37 +474,61 @@ export async function dismissPlaceUpdate(id: string) {
 
 // ---------- App users (Android app sign-ins) ----------
 
-export function useUserProfiles() {
-  const [state, setState] = useState<{ users: UserProfile[]; loading: boolean; error: string | null }>({ users: [], loading: true, error: null });
+type Cached<T> = { items: T[]; loading: boolean; error: string | null; refresh: () => void };
+
+/**
+ * Loads a collection that only grows or changes with a timestamp field: what is already in the
+ * browser's Firestore cache costs nothing, and only documents newer than the newest cached one
+ * are fetched from the server. `since` limits how far back to keep (ms ago), if set.
+ */
+function useCachedCollection<T extends { id: string }>(name: string, field: 'createdAt' | 'updatedAt', since?: number): Cached<T> {
+  const [state, setState] = useState<Omit<Cached<T>, 'refresh'>>({ items: [], loading: true, error: null });
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!db) return;
-    return onSnapshot(
-      collection(db, 'userProfiles'),
-      (snap) => setState({
-        users: snap.docs.map((d) => ({ ...(d.data() as Omit<UserProfile, 'id'>), id: d.id })),
-        loading: false,
-        error: null,
-      }),
-      (err) => setState({ users: [], loading: false, error: err.message }),
-    );
-  }, []);
-  return state;
+    let cancelled = false;
+    const col = collection(db, name);
+    const floor = since ? Timestamp.fromMillis(Date.now() - since) : null;
+    const toItem = (d: QueryDocumentSnapshot) => ({ ...(d.data() as Omit<T, 'id'>), id: d.id }) as T;
+    const newest = (list: T[]) =>
+      list.reduce<Timestamp | null>((m, x) => {
+        const t = (x as Record<string, unknown>)[field] as Timestamp | undefined;
+        return t && (!m || t.toMillis() > m.toMillis()) ? t : m;
+      }, null);
+    (async () => {
+      let cached: T[] = [];
+      try {
+        const q = floor ? query(col, where(field, '>=', floor)) : col;
+        cached = (await getDocsFromCache(q)).docs.map(toItem);
+        if (!cancelled && cached.length) setState({ items: cached, loading: true, error: null });
+      } catch { /* nothing cached yet */ }
+      try {
+        const after = newest(cached) ?? floor;
+        const fresh = (await getDocs(after ? query(col, where(field, '>', after)) : col)).docs.map(toItem);
+        const byId = new Map(cached.map((x) => [x.id, x]));
+        for (const x of fresh) byId.set(x.id, x);
+        if (!cancelled) setState({ items: [...byId.values()], loading: false, error: null });
+      } catch (e) {
+        if (!cancelled) setState({ items: cached, loading: false, error: e instanceof Error ? e.message : String(e) });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [name, field, since, tick]);
+  return { ...state, refresh: () => setTick((t) => t + 1) };
 }
 
-/** The latest searches by signed-in app users, newest first. */
-export function useSearchLogs(max = 3000) {
-  const [state, setState] = useState<{ logs: SearchLog[]; loading: boolean; error: string | null }>({ logs: [], loading: true, error: null });
-  useEffect(() => {
-    if (!db) return;
-    return onSnapshot(
-      query(collection(db, 'searchLogs'), orderBy('createdAt', 'desc'), limit(max)),
-      (snap) => setState({
-        logs: snap.docs.map((d) => ({ ...(d.data() as Omit<SearchLog, 'id'>), id: d.id })),
-        loading: false,
-        error: null,
-      }),
-      (err) => setState({ logs: [], loading: false, error: err.message }),
-    );
-  }, [max]);
-  return state;
+/** App user profiles; only new or changed profiles are downloaded after the first load. */
+export function useUserProfiles() {
+  const { items, loading, error, refresh } = useCachedCollection<UserProfile>('userProfiles', 'updatedAt');
+  return { users: items, loading, error, refresh };
+}
+
+/** Searches from the last 180 days, newest first; only new searches are downloaded after the first load. */
+export function useSearchLogs() {
+  const { items, loading, error, refresh } = useCachedCollection<SearchLog>('searchLogs', 'createdAt', 180 * 86_400_000);
+  const logs = useMemo(
+    () => [...items].sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0)),
+    [items],
+  );
+  return { logs, loading, error, refresh };
 }

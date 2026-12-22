@@ -7,6 +7,7 @@ interface Report {
   searches: number;
   people: number;
   unmatched: number;
+  web: number;
   keywords: { query: string; times: number }[];
   areas: { area: string; times: number }[];
   weeks: { label: string; times: number }[];
@@ -43,6 +44,7 @@ function build(logs: SearchLog[], words: string[], category: CategoryKey | '', d
     searches: matched.length,
     people: new Set(matched.map((l) => l.uid)).size,
     unmatched: matched.filter((l) => l.results === 0).length,
+    web: matched.filter((l) => l.source === 'web').length,
     keywords: count((l) => l.query.trim().toLowerCase()).slice(0, 10).map(([query, times]) => ({ query, times })),
     areas: count((l) => (l.category?.startsWith('area:') ? l.category.slice(5) : null)).slice(0, 8).map(([area, times]) => ({ area, times })),
     weeks: perWeek.map((times, i) => {
@@ -60,13 +62,13 @@ function reportText(r: Report, business: string, topic: string, days: number) {
     `Topic: ${topic}`,
     `Period: last ${days} days`,
     '',
-    `• ${fmt(r.searches)} searches by ${fmt(r.people)} people`,
+    `• ${fmt(r.searches)} searches by ${fmt(r.people)} people (${fmt(r.web)} on the website, ${fmt(r.searches - r.web)} in the app)`,
     r.unmatched > 0 ? `• ${fmt(r.unmatched)} searches found no matching business: demand you can win` : null,
   ];
   if (r.keywords.length) lines.push('', '*Top searches*', ...r.keywords.map((k) => `• ${k.query} – ${k.times}`));
   if (r.areas.length) lines.push('', '*Areas searched*', ...r.areas.map((a) => `• ${a.area} – ${a.times}`));
   lines.push('', '*Searches per week (week ending)*', ...r.weeks.map((w) => `• ${w.label}: ${w.times}`));
-  lines.push('', 'Based on searches in the Namma Dharmapuri app. No personal details of searchers are shared.');
+  lines.push('', 'Based on searches on mydharmapuri.com and the Namma Dharmapuri app. No personal details of searchers are shared.');
   return lines.filter((l) => l !== null).join('\n');
 }
 
@@ -123,6 +125,7 @@ export function SearchReport({ logs }: { logs: SearchLog[] }) {
           <div className="stats">
             <div className="stat"><div className="muted small">Searches</div><div className="stat-value">{fmt(report.searches)}</div></div>
             <div className="stat"><div className="muted small">People</div><div className="stat-value">{fmt(report.people)}</div></div>
+            <div className="stat"><div className="muted small">Website · App</div><div className="stat-value">{fmt(report.web)} · {fmt(report.searches - report.web)}</div></div>
             <div className="stat"><div className="muted small">Found nothing</div><div className="stat-value">{fmt(report.unmatched)}</div></div>
           </div>
           <div className="grid2">

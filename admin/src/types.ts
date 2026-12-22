@@ -285,5 +285,7 @@ export interface SearchLog {
   /** A category key ("restaurants"), "area:Harur", or null for the main search. */
   category: string | null;
   results: number;
+  /** 'web' for website searches; missing for the Android app. */
+  source?: 'web' | 'app';
   createdAt?: Timestamp;
 }

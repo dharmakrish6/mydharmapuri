@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import {
   addDoc,
   collection,
@@ -8,26 +8,27 @@ import {
   getDocs,
   increment,
   limit,
-  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
-  Timestamp,
   updateDoc,
   where,
 } from 'firebase/firestore';
 import seed from '@/data/places.seed.json';
 import { db, firebaseConfigured } from './firebase';
 import type { CategoryKey, Place } from './types';
+import { loadAppCache, merge, syncApp, webChanges } from './placesCache';
 
 const FEATURED_SLOTS = 8;
 
 /**
- * The app keeps a live Firestore subscription. The website doesn't: every page already ships the
- * snapshot taken at build time (scripts/sync-places.mjs), and subscribing on each page view read all
- * places every time, which used up Firestore's free daily reads. Redeploy the site to publish changes.
+ * The app keeps its own saved copy of the places and fetches only changes (see placesCache.ts).
+ * The website ships the snapshot taken at build time (scripts/sync-places.mjs) and only checks for
+ * places changed since then. Redeploy the site to publish removals.
  */
 const LIVE = Platform.OS !== 'web';
+/** How often the app checks for changed places when it comes back to the front. */
+const RESYNC_MS = 15 * 60_000;
 
 /** When the bundled snapshot was taken: the newest `updatedAt` in it. */
 const SNAPSHOT_AT = (seed as { updatedAt?: string }[]).reduce((m, p) => (p.updatedAt && p.updatedAt > m ? p.updatedAt : m), '');
@@ -94,41 +95,60 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const [offline, setOffline] = useState(!firebaseConfigured);
   const viewed = useRef(new Set<string>());
 
+  // App: show the saved copy (or the bundled snapshot) at once, then fetch only what changed.
+  // Checks again when the app returns to the front, at most every RESYNC_MS.
   useEffect(() => {
     if (!db || !LIVE) return;
-    const q = query(collection(db, 'places'), where('status', '==', 'approved'));
-    // (Website: see the "changed since the snapshot" effect below instead.)
-    return onSnapshot(
-      q,
-      (snap) => {
-        setPlaces(withActiveFeatured(snap.docs.map((d) => ({ ...(d.data() as Omit<Place, 'id'>), id: d.id }))));
-        setLoading(false);
+    const fs = db;
+    let current: { fullAt: number; places: Place[] } | null = null;
+    let lastSync = 0;
+    let running = false;
+    let cancelled = false;
+
+    const sync = async () => {
+      if (running) return;
+      running = true;
+      try {
+        if (!current) {
+          const saved = await loadAppCache();
+          current = saved ?? { fullAt: Date.parse(SNAPSHOT_AT) || 0, places: seed as Place[] };
+          if (saved && !cancelled) setPlaces(withActiveFeatured(saved.places));
+        }
+        current = await syncApp(fs, current.places, current.fullAt);
+        lastSync = Date.now();
+        if (cancelled) return;
+        setPlaces(withActiveFeatured(current.places));
         setOffline(false);
-      },
-      (err) => {
-        // Fall back to bundled data so the app stays usable.
-        setError(err.message);
-        setPlaces(withActiveFeatured(seed as Place[]));
-        setOffline(true);
-        setLoading(false);
-      },
-    );
+        setError(null);
+      } catch (err) {
+        // Keep showing the saved copy or bundled data so the app stays usable.
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : String(err));
+          setOffline(true);
+        }
+      } finally {
+        running = false;
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    sync();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active' && Date.now() - lastSync > RESYNC_MS) sync();
+    });
+    return () => {
+      cancelled = true;
+      sub.remove();
+    };
   }, []);
 
-  // Website: one small query for places approved or edited since the snapshot was built, so new
-  // listings show up (and are searchable) before the next deploy. Usually returns nothing.
+  // Website: places approved or edited since the snapshot was built, so new listings show up
+  // (and are searchable) before the next deploy. Saved in the browser; usually returns nothing.
   useEffect(() => {
     if (LIVE || !db || !SNAPSHOT_AT) return;
-    const since = Timestamp.fromDate(new Date(SNAPSHOT_AT));
-    getDocs(query(collection(db, 'places'), where('status', '==', 'approved'), where('updatedAt', '>', since)))
-      .then((snap) => {
-        if (snap.empty) return;
-        const fresh = snap.docs.map((d) => ({ ...(d.data() as Omit<Place, 'id'>), id: d.id }));
-        setPlaces((prev) => {
-          const byIdMap = new Map(prev.map((p) => [p.id, p]));
-          for (const p of fresh) byIdMap.set(p.id, p);
-          return withActiveFeatured([...byIdMap.values()]);
-        });
+    webChanges(db, SNAPSHOT_AT)
+      .then((fresh) => {
+        if (fresh.length) setPlaces((prev) => withActiveFeatured(merge(prev, fresh)));
       })
       .catch(() => {}); // Offline or quota: the snapshot is still complete as of the last deploy.
   }, []);

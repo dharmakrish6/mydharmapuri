@@ -12,6 +12,7 @@ import { EmptyState, SearchField } from '@/components/ui';
 import { CATEGORIES } from '@/lib/categories';
 import { usePlaces } from '@/lib/places';
 import { matches } from '@/lib/search';
+import { useSearchLog } from '@/lib/searchLog';
 import { useCardColumns } from '@/lib/layout';
 import { space, useTheme } from '@/theme';
 
@@ -32,6 +33,7 @@ export default function SearchScreen() {
       .sort((a, b) => ORDER[a.category] - ORDER[b.category] || b.views - a.views)
       .slice(0, 80);
   }, [places, q]);
+  useSearchLog(q, null, results.length);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

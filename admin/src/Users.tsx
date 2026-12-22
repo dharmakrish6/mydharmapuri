@@ -31,8 +31,8 @@ interface Row {
 
 /** Android app users (Google sign-in), their mobile numbers and what they searched, for follow-up calls. */
 export function UsersTab() {
-  const { users, loading, error } = useUserProfiles();
-  const { logs, loading: logsLoading, error: logsError } = useSearchLogs();
+  const { users, loading, error, refresh: refreshUsers } = useUserProfiles();
+  const { logs, loading: logsLoading, error: logsError, refresh: refreshLogs } = useSearchLogs();
   const [q, setQ] = useState('');
   const [withPhone, setWithPhone] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -46,8 +46,8 @@ export function UsersTab() {
       searches: byUid.get(u.id) ?? [],
       last: 0,
     }));
-    // Searches from someone whose profile is missing still show up.
-    for (const [uid, s] of byUid) if (!users.some((u) => u.id === uid)) all.push({ id: uid, user: null, searches: s, last: 0 });
+    // Searches from someone whose profile is missing still show up; anonymous website visitors ("web_…") don't.
+    for (const [uid, s] of byUid) if (!uid.startsWith('web_') && !users.some((u) => u.id === uid)) all.push({ id: uid, user: null, searches: s, last: 0 });
     for (const r of all) {
       r.last = Math.max(
         r.searches[0]?.createdAt?.toMillis() ?? 0,
@@ -83,14 +83,17 @@ export function UsersTab() {
   }, [logs]);
 
   const withNumber = users.filter((u) => u.phone).length;
-  const weekSearches = logs.filter((l) => (l.createdAt?.toMillis() ?? 0) > Date.now() - 7 * DAY).length;
+  const week = logs.filter((l) => (l.createdAt?.toMillis() ?? 0) > Date.now() - 7 * DAY);
+  const weekSearches = week.length;
+  const weekWeb = week.filter((l) => l.source === 'web').length;
 
   return (
     <div className="stack">
       <p className="muted small" style={{ margin: 0 }}>
         People signed in to the Namma Dharmapuri Android app. Mobile numbers and searches are private to admins: use them
         to call people back with suggestions. {users.length} users · {withNumber} with a mobile number · {weekSearches}{' '}
-        searches in the last 7 days.
+        searches in the last 7 days ({weekWeb} on the website, {weekSearches - weekWeb} in the app). Website visitors who
+        aren&apos;t signed in are counted in searches and reports but not listed below.
       </p>
       {(error || logsError) && <p className="error">{error ?? logsError}</p>}
 
@@ -137,6 +140,9 @@ export function UsersTab() {
           <input type="checkbox" checked={withPhone} onChange={(e) => setWithPhone(e.target.checked)} />
           With mobile only
         </label>
+        <button className="btn small" onClick={() => { refreshUsers(); refreshLogs(); }} disabled={loading || logsLoading}>
+          {loading || logsLoading ? 'Loading…' : 'Check for new'}
+        </button>
       </div>
 
       {loading || logsLoading ? <div className="spinner" /> : shown.length === 0 ? (

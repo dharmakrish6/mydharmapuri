@@ -14,6 +14,7 @@ import { Chip, EmptyState, SearchField } from '@/components/ui';
 import { CATEGORY_BY_KEY } from '@/lib/categories';
 import { usePlaces } from '@/lib/places';
 import { matches } from '@/lib/search';
+import { useSearchLog } from '@/lib/searchLog';
 import type { CategoryKey, Place } from '@/lib/types';
 import { useCardColumns } from '@/lib/layout';
 import { space, useTheme } from '@/theme';
@@ -52,6 +53,7 @@ export default function CategoryScreen() {
       .sort((a, b) => b.views - a.views || a.name.localeCompare(b.name)),
     [inCategory, taluk, sub, q],
   );
+  useSearchLog(q, meta ? key : null, results.length);
 
   // In the app, a native ad card after the 4th listing and then every 10th (none on the website).
   const rows = useMemo<Row[]>(() => {

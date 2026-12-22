@@ -248,15 +248,20 @@ service cloud.firestore {
     }
 
     // What signed-in app users search: /searchLogs/{id} = { uid, query, category, results, createdAt }.
-    // Written once by the user, read by admins (and the user, to delete their own).
+    // Written once by the user or website visitor, read by admins (and a signed-in user, to delete their own).
     match /searchLogs/{logId} {
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid', 'query', 'category', 'results', 'createdAt'])
-        && request.resource.data.uid == request.auth.uid
+      // Signed-in users log as themselves; website visitors who aren't signed in use a random
+      // browser id "web_" + 20 letters/digits. "source" is 'web' or 'app' and may be missing (app).
+      allow create: if
+        request.resource.data.keys().hasOnly(['uid', 'query', 'category', 'results', 'source', 'createdAt'])
+        && ((signedIn() && request.resource.data.uid == request.auth.uid)
+            || (request.resource.data.uid is string && request.resource.data.uid.matches('^web_[A-Za-z0-9]{20}$')))
+        && request.resource.data.get('source', 'app') in ['web', 'app']
         && str(request.resource.data.query, 100)
         && optStr(request.resource.data.get('category', null), 40)
         && request.resource.data.results is int
+        && request.resource.data.results >= 0
         && request.resource.data.createdAt == request.time;
       allow update: if false;
       allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
