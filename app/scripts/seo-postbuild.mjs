@@ -131,7 +131,8 @@ const sitemaps = {
     { loc: '/urban-services', lastmod: today, changefreq: 'monthly', priority: '0.3' },
     { loc: '/jobs', lastmod: today, changefreq: 'daily', priority: '0.7' },
     { loc: '/real-estate', lastmod: today, changefreq: 'daily', priority: '0.7' },
-    { loc: '/terms', lastmod: '2026-11-13', changefreq: 'yearly', priority: '0.2' },
+    { loc: '/terms', lastmod: '2026-12-22', changefreq: 'yearly', priority: '0.2' },
+    { loc: '/privacy', lastmod: '2026-12-22', changefreq: 'yearly', priority: '0.2' },
     ...jobs.map((j) => ({ loc: `/jobs/${j.id}`, lastmod: day(j.postedAt), changefreq: 'weekly', priority: '0.6' })),
     ...properties.map((p) => ({
       loc: `/real-estate/${p.id}`, lastmod: day(p.postedAt), changefreq: 'weekly', priority: '0.6',
