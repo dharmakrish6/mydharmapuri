@@ -66,6 +66,8 @@ interface PlacesState {
   /** Count a call / directions / share tap for the monthly analytics (once per session each). */
   track: (id: string, event: Exclude<TrackEvent, 'views'>) => void;
   submitPlace: (input: NewPlaceInput, user: { uid: string; name: string | null; email: string | null }) => Promise<string>;
+  /** Ask admins to change details of an existing listing (only the fields that differ are sent). */
+  suggestUpdate: (place: Place, changes: Partial<NewPlaceInput>, user: { uid: string; name: string | null; email: string | null }) => Promise<string>;
 }
 
 export interface NewPlaceInput {
@@ -207,9 +209,23 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     return ref.id;
   }, []);
 
+  const suggestUpdate = useCallback<PlacesState['suggestUpdate']>(async (place, changes, user) => {
+    if (!db) throw new Error('Updates need Firebase to be configured.');
+    if (!Object.keys(changes).length) throw new Error('Nothing has changed yet.');
+    const ref = await addDoc(collection(db, 'placeUpdates'), {
+      placeId: place.id,
+      placeName: place.name,
+      changes,
+      status: 'pending',
+      submittedBy: user,
+      createdAt: serverTimestamp(),
+    });
+    return ref.id;
+  }, []);
+
   const value = useMemo(
-    () => ({ places, loading, error, offline, byId, popular, lookup, resolved, recordView, track, submitPlace }),
-    [places, loading, error, offline, byId, popular, lookup, resolved, recordView, track, submitPlace],
+    () => ({ places, loading, error, offline, byId, popular, lookup, resolved, recordView, track, submitPlace, suggestUpdate }),
+    [places, loading, error, offline, byId, popular, lookup, resolved, recordView, track, submitPlace, suggestUpdate],
   );
   return <PlacesContext.Provider value={value}>{children}</PlacesContext.Provider>;
 }

@@ -16,7 +16,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { SERVICE_TYPES } from './types';
-import type { Banner, BannerDraft, Payment, Place, PlaceDraft, Job, JobStatus, Property, PropertyStatus, PlaceStats, PlaceStatus, StatKey, TrafficDay } from './types';
+import type { Banner, BannerDraft, Payment, Place, PlaceDraft, PlaceUpdate, Job, JobStatus, Property, PropertyStatus, PlaceStats, PlaceStatus, StatKey, TrafficDay } from './types';
 
 // ---------- Dates (all in India time) ----------
 
@@ -434,3 +434,36 @@ export async function removeBanner(id: string) {
 
 /** Whether a banner shows on the website today. */
 export const bannerLive = (b: Banner) => b.active && (!b.until || b.until >= todayIST());
+
+// ---------- Suggested updates to listings ----------
+
+/** Users' suggested changes to existing listings, oldest first. */
+export function usePlaceUpdates() {
+  const [state, setState] = useState<{ updates: PlaceUpdate[]; error: string | null }>({ updates: [], error: null });
+  useEffect(() => {
+    if (!db) return;
+    return onSnapshot(
+      collection(db, 'placeUpdates'),
+      (snap) => setState({
+        updates: snap.docs
+          .map((d) => ({ ...(d.data() as Omit<PlaceUpdate, 'id'>), id: d.id }))
+          .sort((a, b) => (a.createdAt?.toMillis() ?? 0) - (b.createdAt?.toMillis() ?? 0)),
+        error: null,
+      }),
+      (err) => setState({ updates: [], error: err.message }),
+    );
+  }, []);
+  return state;
+}
+
+/** Copies the suggested values onto the listing (its page URL stays the same) and removes the request. */
+export async function applyPlaceUpdate(u: PlaceUpdate) {
+  const batch = writeBatch(db!);
+  batch.update(doc(db!, 'places', u.placeId), { ...u.changes, updatedAt: serverTimestamp() });
+  batch.delete(doc(db!, 'placeUpdates', u.id));
+  await batch.commit();
+}
+
+export async function dismissPlaceUpdate(id: string) {
+  await deleteDoc(doc(db!, 'placeUpdates', id));
+}

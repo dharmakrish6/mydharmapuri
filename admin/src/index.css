@@ -270,3 +270,14 @@ label.btn.disabled { opacity: 0.6; pointer-events: none; }
 .banner-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modal label.check { display: flex; align-items: center; gap: 0.4rem; color: var(--ink); }
 .modal label.btn { display: inline-flex; justify-self: start; }
+
+/* Update requests and duplicate hints */
+.section-title { font-size: 1.05rem; margin: 0; display: flex; align-items: center; gap: 0.5rem; }
+table.diff { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+table.diff th, table.diff td { text-align: left; vertical-align: top; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+table.diff thead th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+table.diff tbody th { color: var(--muted); font-weight: 600; white-space: nowrap; width: 1%; }
+table.diff td.new { background: color-mix(in srgb, var(--leaf) 12%, transparent); font-weight: 600; }
+.dup-hint { font-size: 0.84rem; padding: 0.5rem 0.7rem; border-radius: 0.6rem; background: color-mix(in srgb, var(--orange) 14%, transparent); }
+.update-card { align-content: start; align-items: start; }
+.update-card .actions { align-items: center; }

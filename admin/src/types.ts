@@ -250,3 +250,18 @@ export interface Banner {
 }
 
 export type BannerDraft = Pick<Banner, 'title' | 'image' | 'url' | 'active' | 'until'>;
+
+/** Fields a user may suggest changing on an existing listing. */
+export type PlaceUpdateField = 'category' | 'name' | 'subcategory' | 'taluk' | 'address' | 'phone' | 'description';
+
+/** A user's suggested changes to an existing listing, waiting for review. /placeUpdates/{id} */
+export interface PlaceUpdate {
+  id: string;
+  placeId: string;
+  /** The listing's name when the request was sent. */
+  placeName: string;
+  changes: Partial<Record<PlaceUpdateField, string | null>>;
+  status: 'pending';
+  submittedBy: { uid: string; name: string | null; email: string | null } | null;
+  createdAt?: Timestamp;
+}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, configured, db } from './firebase';
-import { createPlace, featuredInMonth, removePlace, rupees, serviceTypes, setStatus, statTotal, thisMonth, todayIST, trafficTotals, unfeature, updatePlace, useBanners, useJobs, usePayments, usePlaces, useProperties, useStats, useTraffic } from './data';
+import { createPlace, featuredInMonth, removePlace, rupees, serviceTypes, setStatus, statTotal, thisMonth, todayIST, trafficTotals, unfeature, updatePlace, useBanners, useJobs, usePlaceUpdates, usePayments, usePlaces, useProperties, useStats, useTraffic } from './data';
 import { PlaceForm } from './PlaceForm';
 import { FeaturedTab } from './Featured';
 import { PaymentsTab } from './Payments';
@@ -10,6 +10,8 @@ import { AnalyticsTab } from './Analytics';
 import { JobsTab } from './Jobs';
 import { RealEstateTab } from './RealEstate';
 import { BannersTab } from './Banners';
+import { PlaceUpdates } from './PlaceUpdates';
+import { findSimilarPlaces } from './similar';
 import { PlaceDetail, type Section } from './PlaceDetail';
 import { placeHref } from './links';
 import { CATEGORIES, CATEGORY_LABEL, TALUKS, type Place, type PlaceDraft, type PlaceStatus } from './types';
@@ -111,6 +113,7 @@ function Dashboard({ user }: { user: User }) {
   const { items: properties, error: propertiesError } = useProperties();
   const pendingProps = properties.filter((p) => p.status === 'pending').length;
   const { banners, loading: bannersLoading, error: bannersError } = useBanners();
+  const { updates: placeUpdates, error: placeUpdatesError } = usePlaceUpdates();
   const traffic = useMemo(() => {
     const today = todayIST();
     return { month: trafficTotals(trafficDays).views, today: trafficTotals(trafficDays.filter((d) => d.id === today)).views };
@@ -166,7 +169,7 @@ function Dashboard({ user }: { user: User }) {
         <div className="brand"><img className="brand-mark" src="/logo.png" alt="" /><strong>Admin</strong></div>
         <nav className="tabs">
           <button className={!route && tab === 'pending' ? 'tab active' : 'tab'} onClick={() => setTab('pending')}>
-            Pending {pending.length > 0 && <span className="pill warn">{pending.length}</span>}
+            Pending {pending.length + placeUpdates.length > 0 && <span className="pill warn">{pending.length + placeUpdates.length}</span>}
           </button>
           <button className={route || tab === 'all' ? 'tab active' : 'tab'} onClick={() => setTab('all')}>All places</button>
           <button className={!route && tab === 'featured' ? 'tab active' : 'tab'} onClick={() => setTab('featured')}>Featured</button>
@@ -245,12 +248,18 @@ function Dashboard({ user }: { user: User }) {
         ) : tab === 'analytics' ? (
           <AnalyticsTab places={places} payments={payments} paymentsError={paymentsError} />
         ) : tab === 'pending' ? (
+          <>
+          <PlaceUpdates updates={placeUpdates} places={places} error={placeUpdatesError} act={act} />
+          {placeUpdates.length > 0 && pending.length > 0 && <h2 className="section-title">New places</h2>}
           <PendingList
             places={pending}
+            listed={places}
+            hideEmpty={placeUpdates.length > 0}
             onApprove={(p) => act(() => setStatus(p.id, 'approved'), `Approved ${p.name}`)}
             onReject={(p) => act(() => setStatus(p.id, 'rejected'), `Rejected ${p.name}`)}
             onEdit={setEditing}
           />
+          </>
         ) : (
           <AllPlaces
             places={places}
@@ -285,13 +294,17 @@ function Stat({ label, value, tone }: { label: string; value: number | string; t
   );
 }
 
-function PendingList({ places, onApprove, onReject, onEdit }: {
+function PendingList({ places, listed, hideEmpty, onApprove, onReject, onEdit }: {
   places: Place[];
+  /** Every place, to flag submissions that look like a business already listed. */
+  listed: Place[];
+  hideEmpty?: boolean;
   onApprove: (p: Place) => void;
   onReject: (p: Place) => void;
   onEdit: (p: Place) => void;
 }) {
-  if (!places.length) return <div className="empty">🎉 Nothing waiting for review.</div>;
+  if (!places.length) return hideEmpty ? null : <div className="empty">🎉 Nothing waiting for review.</div>;
+  const live = listed.filter((p) => p.status === 'approved');
   return (
     <div className="cards">
       {places.map((p) => (
@@ -305,6 +318,7 @@ function PendingList({ places, onApprove, onReject, onEdit }: {
             <span className="muted small">{p.createdAt?.toDate().toLocaleString() ?? 'just now'}</span>
           </div>
           <h3><a className="place-link" href={placeHref(p.id)}>{p.name}</a></h3>
+          <DuplicateHint matches={findSimilarPlaces(live.filter((x) => x.id !== p.id), p.name, { taluk: p.taluk, category: p.category }, 3)} />
           <dl>
             <dt>Area</dt><dd>{p.taluk}</dd>
             <dt>Address</dt><dd>{p.address ?? '—'}</dd>
@@ -318,6 +332,22 @@ function PendingList({ places, onApprove, onReject, onEdit }: {
             <button className="btn danger ghost" onClick={() => onReject(p)}>Reject</button>
           </div>
         </article>
+      ))}
+    </div>
+  );
+}
+
+/** "Possibly already listed": approved places with a similar name to a new submission. */
+function DuplicateHint({ matches }: { matches: Place[] }) {
+  if (!matches.length) return null;
+  return (
+    <div className="dup-hint">
+      <strong>Possibly already listed:</strong>{' '}
+      {matches.map((m, i) => (
+        <span key={m.id}>
+          {i > 0 && ', '}
+          <a className="place-link" href={placeHref(m.id)}>{m.name}</a> <span className="muted">({m.taluk})</span>
+        </span>
       ))}
     </div>
   );

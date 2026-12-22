@@ -54,6 +54,33 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Suggested changes to an existing listing: /placeUpdates/{id}. Signed-in users send them (only the
+    // changed fields, for a place that exists); admins apply or dismiss them. Submitters see their own.
+    function optField(m, k, max) {
+      return !(k in m) || m[k] == null || (m[k] is string && m[k].size() <= max);
+    }
+    match /placeUpdates/{updateId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.submittedBy.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['placeId', 'placeName', 'changes', 'status', 'submittedBy', 'createdAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.submittedBy.uid == request.auth.uid
+        && str(request.resource.data.placeId, 128)
+        && str(request.resource.data.placeName, 120)
+        && exists(/databases/$(database)/documents/places/$(request.resource.data.placeId))
+        && request.resource.data.changes is map
+        && request.resource.data.changes.size() > 0
+        && request.resource.data.changes.keys().hasOnly(['category', 'name', 'subcategory', 'taluk', 'address', 'phone', 'description'])
+        && (!('name' in request.resource.data.changes) || str(request.resource.data.changes.name, 120))
+        && (!('category' in request.resource.data.changes) || str(request.resource.data.changes.category, 40))
+        && (!('taluk' in request.resource.data.changes) || str(request.resource.data.changes.taluk, 40))
+        && optField(request.resource.data.changes, 'subcategory', 60)
+        && optField(request.resource.data.changes, 'address', 300)
+        && optField(request.resource.data.changes, 'phone', 40)
+        && optField(request.resource.data.changes, 'description', 3000);
+      allow update, delete: if isAdmin();
+    }
+
     // Monthly click counters per business: /stats/{placeId}_{YYYY-MM}.
     // Anyone may add exactly +1 to one counter; only admins read them.
     function bumpedByOne(k) {
