@@ -1,5 +1,37 @@
 [
   {
+    "id": "receptionist-dr-guru-s-dentistry-cucy",
+    "title": "Receptionist",
+    "businessName": "Dr. Guru's Dentistry",
+    "placeId": null,
+    "taluk": "Dharmapuri",
+    "address": "1st floor, Opp. to Salai Vinayagar Koil, SV road, Dharmapuri",
+    "jobType": "Full-time",
+    "salary": null,
+    "openings": null,
+    "description": "Maintaing reception, Follow up and Booking appointment for treatment and assistance",
+    "phone": "9600313022",
+    "status": "approved",
+    "expiresOn": "2027-01-23",
+    "postedAt": "2026-12-24T12:46:32.342Z"
+  },
+  {
+    "id": "sales-executive-minister-white-b7f8",
+    "title": "Sales Executive",
+    "businessName": "Minister White",
+    "placeId": null,
+    "taluk": "Dharmapuri",
+    "address": "Salem main road,Near Pachamuthu school, Dharmapuri",
+    "jobType": "Full-time",
+    "salary": "15000",
+    "openings": 1,
+    "description": "Experience in sales,Good communication",
+    "phone": "8610424205",
+    "status": "approved",
+    "expiresOn": "2027-01-23",
+    "postedAt": "2026-12-24T12:08:22.099Z"
+  },
+  {
     "id": "sales-intern-muthoot-finance-x1fr",
     "title": "Sales Intern",
     "businessName": "Muthoot Finance",
