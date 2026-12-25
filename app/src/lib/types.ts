@@ -42,6 +42,8 @@ export interface Place {
   /** Last day (YYYY-MM-DD, IST) the place stays featured; null = no end date. */
   featuredUntil?: string | null;
   submittedBy: { uid: string; name: string | null; email: string | null } | null;
+  /** Gallery photos added by a paid owner. */
+  photos?: string[];
 }
 
 /** A place's page path, by its readable slug when it has one. */

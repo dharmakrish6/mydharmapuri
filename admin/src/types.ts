@@ -113,6 +113,34 @@ export interface Place {
   /** When an admin approved it. Missing on places approved before Dec 2026 and on ones added already live. */
   approvedAt?: Timestamp;
   updatedAt?: Timestamp;
+  /** Gallery photos added by a paid owner (mydharmapuri.com/media/… URLs). */
+  photos?: string[];
+  /** 'owner' when a paid owner made the last change. */
+  updatedBy?: 'owner' | null;
+}
+
+/** Paid plans that give an owner access to manage their listing. */
+export const OWNER_PLANS = [
+  { id: 'featured', label: 'Featured Listing' },
+  { id: 'premium', label: 'Premium Listing' },
+  { id: 'banner', label: 'Sponsored Banner' },
+  { id: 'homepage', label: 'Homepage Promotion' },
+  { id: 'insights', label: 'Customer Search Insights' },
+] as const;
+export type OwnerPlan = (typeof OWNER_PLANS)[number]['id'];
+
+/** A paid business owner who can manage a listing: /placeOwners/{placeId}. */
+export interface PlaceOwner {
+  /** The place id. */
+  id: string;
+  /** Google account e-mail, lowercase. */
+  email: string;
+  plan: OwnerPlan;
+  /** Access ends after this moment; null = no end date. */
+  until: Timestamp | null;
+  placeName: string;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
 }
 
 /** Fields an admin edits in the place form. */

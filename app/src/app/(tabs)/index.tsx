@@ -233,6 +233,19 @@ export default function Home() {
           </View>
         </Animated.View>
 
+        {/* Paid business owners */}
+        <View style={styles.section}>
+          <View style={[styles.cta, { backgroundColor: c.card, borderColor: c.line }, shadow(c)]}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={[styles.ctaTitle, { color: c.ink }]}>Business owner?</Text>
+              <Text style={[styles.ctaBody, { color: c.muted }]}>Sign in to edit your listing, add photos and see how many people found you.</Text>
+            </View>
+            <PressableScale href="/my-business" style={[styles.ctaBtn, { backgroundColor: c.leaf }]}>
+              <Text style={[styles.ctaBtnText, { color: '#fff' }]}>My business</Text>
+            </PressableScale>
+          </View>
+        </View>
+
         <Text style={[styles.footer, { color: c.muted }]}>
           Independently compiled from public sources — please verify before relying on it.
         </Text>

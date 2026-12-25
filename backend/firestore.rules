@@ -21,6 +21,40 @@ service cloud.firestore {
       return v == null || (v is string && v.size() <= max);
     }
 
+    // Paid business owners: /placeOwners/{placeId} = { email, plan, until, placeName, ... }, set by admins.
+    // The signed-in Google account with that e-mail manages the listing until `until` (a timestamp; null = no end).
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+    function ownsPlace(placeId) {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/placeOwners/$(placeId))
+        && get(/databases/$(database)/documents/placeOwners/$(placeId)).data.email == myEmail()
+        && (get(/databases/$(database)/documents/placeOwners/$(placeId)).data.until == null
+            || request.time < get(/databases/$(database)/documents/placeOwners/$(placeId)).data.until);
+    }
+    // Photos uploaded through upload-photo.php.
+    function mediaUrl(v) {
+      return v is string && v.matches('^https://mydharmapuri[.]com/media/[A-Za-z0-9._-]{1,80}$');
+    }
+    // A listing's photo gallery: at most 12 uploaded photos (rules can't loop, so each slot is checked).
+    function photosOk(l) {
+      return l is list && l.size() <= 12
+        && (l.size() < 1 || mediaUrl(l[0]))
+        && (l.size() < 2 || mediaUrl(l[1]))
+        && (l.size() < 3 || mediaUrl(l[2]))
+        && (l.size() < 4 || mediaUrl(l[3]))
+        && (l.size() < 5 || mediaUrl(l[4]))
+        && (l.size() < 6 || mediaUrl(l[5]))
+        && (l.size() < 7 || mediaUrl(l[6]))
+        && (l.size() < 8 || mediaUrl(l[7]))
+        && (l.size() < 9 || mediaUrl(l[8]))
+        && (l.size() < 10 || mediaUrl(l[9]))
+        && (l.size() < 11 || mediaUrl(l[10]))
+        && (l.size() < 12 || mediaUrl(l[11]));
+    }
+
     match /places/{placeId} {
       // Public sees approved places; submitters also see their own pending ones.
       allow read: if resource.data.status == 'approved'
@@ -45,10 +79,30 @@ service cloud.firestore {
       );
 
       // Admins can change anything. Anyone may bump the view counter by exactly 1.
+      // Paid owners edit their own approved listing's public details and photos (live at once).
       allow update: if isAdmin() || (
         resource.data.status == 'approved'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
         && request.resource.data.views == resource.data.views + 1
+      ) || (
+        resource.data.status == 'approved'
+        && ownsPlace(placeId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'subcategory', 'address', 'phone', 'description', 'howToReach', 'image', 'photos', 'updatedAt', 'updatedBy'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == 'owner'
+        && str(request.resource.data.name, 120)
+        && optStr(request.resource.data.get('subcategory', null), 60)
+        && optStr(request.resource.data.get('address', null), 300)
+        && optStr(request.resource.data.get('phone', null), 40)
+        && optStr(request.resource.data.get('description', null), 3000)
+        && optStr(request.resource.data.get('howToReach', null), 1000)
+        && photosOk(request.resource.data.get('photos', []))
+        && (request.resource.data.get('image', null) == resource.data.get('image', null)
+            || request.resource.data.image == null
+            || (request.resource.data.image is map
+                && request.resource.data.image.keys().hasOnly(['url', 'credit', 'license', 'sourcePage'])
+                && mediaUrl(request.resource.data.image.url)))
       );
 
       allow delete: if isAdmin();
@@ -88,7 +142,9 @@ service cloud.firestore {
         || request.resource.data[k] == resource.data.get(k, 0) + 1;
     }
     match /stats/{statId} {
+      // Admins read all; a paid owner reads their own place's months, one document at a time.
       allow read: if isAdmin();
+      allow get: if ownsPlace(statId.replace('_[0-9]{4}-[0-9]{2}$', ''));
       allow create: if
         request.resource.data.keys().hasOnly(['placeId', 'month', 'views', 'calls', 'directions', 'shares'])
         && request.resource.data.keys().size() == 3
@@ -265,6 +321,11 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if false;
       allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    match /placeOwners/{placeId} {
+      allow read: if isAdmin() || (signedIn() && request.auth.token.email_verified == true && resource.data.email == myEmail());
+      allow write: if isAdmin();
     }
 
     match /admins/{uid} {

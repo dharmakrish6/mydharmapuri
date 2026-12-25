@@ -69,6 +69,8 @@ try {
     const data = decode({ mapValue: { fields: d.fields } });
     const place = { id: d.name.split('/').pop() };
     for (const k of KEEP) place[k] = data[k] ?? (k === 'views' ? 0 : null);
+    // Owner gallery photos, only on places that have some (keeps the snapshot small).
+    if (Array.isArray(data.photos) && data.photos.length) place.photos = data.photos;
     // Who submitted a place is never shipped in the public bundle.
     place.submittedBy = null;
     place.updatedAt = data.updatedAt ?? d.updateTime;

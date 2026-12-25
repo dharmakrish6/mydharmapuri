@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, configured, db } from './firebase';
-import { createPlace, featuredInMonth, removePlace, rupees, serviceTypes, setStatus, statTotal, thisMonth, todayIST, trafficTotals, unfeature, updatePlace, useBanners, useJobs, usePlaceUpdates, usePayments, usePlaces, useProperties, useStats, useTraffic } from './data';
+import { createPlace, featuredInMonth, removePlace, rupees, serviceTypes, setStatus, statTotal, thisMonth, todayIST, trafficTotals, unfeature, updatePlace, useBanners, useJobs, usePlaceUpdates, usePlaceOwners, ownerActive, usePayments, usePlaces, useProperties, useStats, useTraffic } from './data';
 import { PlaceForm } from './PlaceForm';
 import { FeaturedTab } from './Featured';
 import { PaymentsTab } from './Payments';
@@ -17,7 +17,7 @@ import { PlaceUpdates } from './PlaceUpdates';
 import { findSimilarPlaces } from './similar';
 import { PlaceDetail, type Section } from './PlaceDetail';
 import { placeHref } from './links';
-import { CATEGORIES, CATEGORY_LABEL, TALUKS, type Place, type PlaceDraft, type PlaceStatus } from './types';
+import { CATEGORIES, CATEGORY_LABEL, TALUKS, type Place, type PlaceOwner, type PlaceDraft, type PlaceStatus } from './types';
 
 type Gate = 'loading' | 'signed-out' | 'not-admin' | 'admin';
 
@@ -87,7 +87,7 @@ const savedTab = (): Tab => {
 
 /** #/place/{id}[/edit|/payments] opens one business; anything else shows the tabs. */
 function readRoute(): { id: string; section: Section } | null {
-  const m = location.hash.match(/^#\/place\/([^/]+)(?:\/(edit|payments))?$/);
+  const m = location.hash.match(/^#\/place\/([^/]+)(?:\/(edit|payments|owner))?$/);
   return m ? { id: decodeURIComponent(m[1]), section: (m[2] as Section) ?? 'analytics' } : null;
 }
 
@@ -121,6 +121,7 @@ function Dashboard({ user }: { user: User }) {
   const pendingProps = properties.filter((p) => p.status === 'pending').length;
   const { banners, loading: bannersLoading, error: bannersError } = useBanners();
   const { updates: placeUpdates, error: placeUpdatesError } = usePlaceUpdates();
+  const { owners } = usePlaceOwners();
   const traffic = useMemo(() => {
     const today = todayIST();
     return { month: trafficTotals(trafficDays).views, today: trafficTotals(trafficDays.filter((d) => d.id === today)).views };
@@ -209,6 +210,7 @@ function Dashboard({ user }: { user: User }) {
           loading ? <div className="spinner" /> : opened ? (
             <PlaceDetail
               place={opened}
+              owner={owners.get(opened.id)}
               section={route.section}
               payments={payments}
               userEmail={user.email}
@@ -278,6 +280,7 @@ function Dashboard({ user }: { user: User }) {
         ) : (
           <AllPlaces
             places={places}
+            owners={owners}
             onEdit={setEditing}
             onStatus={(p, s) => act(() => setStatus(p.id, s), `${p.name} → ${s}`)}
             onDelete={(p) => {
@@ -369,8 +372,9 @@ function DuplicateHint({ matches }: { matches: Place[] }) {
   );
 }
 
-function AllPlaces({ places, onEdit, onStatus, onDelete }: {
+function AllPlaces({ places, owners, onEdit, onStatus, onDelete }: {
   places: Place[];
+  owners: Map<string, PlaceOwner>;
   onEdit: (p: Place) => void;
   onStatus: (p: Place, s: PlaceStatus) => void;
   onDelete: (p: Place) => void;
@@ -436,6 +440,7 @@ function AllPlaces({ places, onEdit, onStatus, onDelete }: {
               >
                 <td>
                   <a className="place-link" href={placeHref(p.id)}><strong>{p.name}</strong></a>
+                  {owners.has(p.id) && <span className={`pill ${ownerActive(owners.get(p.id)) ? 'ok' : 'bad'}`} style={{ marginLeft: '0.4rem' }}>Paid</span>}
                   {p.subcategory && <div className="muted small">{p.subcategory}</div>}
                 </td>
                 <td>{CATEGORY_LABEL[p.category] ?? p.category}</td>

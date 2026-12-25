@@ -1,26 +1,29 @@
 import { useMemo, useState } from 'react';
 import {
-  featureExpired, featuredInMonth, fmtDate, monthLabel, monthsEnding, recordPayment, removePayment, rupees,
+  featureExpired, featuredInMonth, ownerActive, fmtDate, monthLabel, monthsEnding, recordPayment, removePayment, rupees,
   SITE, shiftMonth, sitePath, statTotal, thisMonth, todayIST, updatePlace, usePlaceStats,
 } from './data';
 import { Change } from './Analytics';
 import { MonthPicker } from './MonthPicker';
 import { BarChart, PaymentForm, Tile, type Row } from './Payments';
 import { PlaceForm } from './PlaceForm';
-import { CATEGORY_LABEL, STAT_KEYS, type Payment, type Place, type PlaceStats, type PlaceStatus, type StatKey } from './types';
+import { OwnerAccess } from './OwnerAccess';
+import { CATEGORY_LABEL, STAT_KEYS, type Payment, type Place, type PlaceOwner, type PlaceStats, type PlaceStatus, type StatKey } from './types';
 
-export type Section = 'analytics' | 'edit' | 'payments';
+export type Section = 'analytics' | 'edit' | 'payments' | 'owner';
 const SECTIONS: { key: Section; label: string }[] = [
   { key: 'analytics', label: 'Analytics' },
   { key: 'edit', label: 'Edit details' },
   { key: 'payments', label: 'Sponsorship & payments' },
+  { key: 'owner', label: 'Paid owner' },
 ];
 
 const HISTORY_MONTHS = 12;
 
 /** One business: header with status/actions, then analytics, the edit form, and its payment ledger. */
-export function PlaceDetail({ place, section, payments, userEmail, act, onStatus, onDelete }: {
+export function PlaceDetail({ place, owner, section, payments, userEmail, act, onStatus, onDelete }: {
   place: Place;
+  owner: PlaceOwner | undefined;
   section: Section;
   payments: Payment[];
   userEmail: string | null;
@@ -39,6 +42,7 @@ export function PlaceDetail({ place, section, payments, userEmail, act, onStatus
             <span className="pill">{CATEGORY_LABEL[place.category] ?? place.category}</span>
             {place.subcategory && <span className="pill soft">{place.subcategory}</span>}
             <span className="pill soft">{place.taluk}</span>
+            {owner && <span className={`pill ${ownerActive(owner) ? 'ok' : 'bad'}`}>{ownerActive(owner) ? 'Paid' : 'Paid · expired'}</span>}
             {place.featuredRank != null && (
               <span className={`pill ${featureExpired(place) ? 'bad' : 'warn'}`}>
                 Featured #{place.featuredRank}{featureExpired(place) ? ' · expired' : ''}
@@ -84,6 +88,7 @@ export function PlaceDetail({ place, section, payments, userEmail, act, onStatus
           onSave={(draft) => act(() => updatePlace(place.id, draft), `Saved ${draft.name}`)}
         />
       )}
+      {section === 'owner' && <OwnerAccess key={`${place.id}-${owner?.updatedAt?.toMillis() ?? 0}`} place={place} owner={owner} act={act} />}
       {section === 'payments' && (
         <PlacePayments place={place} payments={payments} userEmail={userEmail} act={act} editHref={sectionHref('edit')} />
       )}

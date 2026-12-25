@@ -19,7 +19,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { SERVICE_TYPES } from './types';
-import type { SearchLog, UserProfile } from './types';
+import type { OwnerPlan, PlaceOwner, SearchLog, UserProfile } from './types';
 import type { Banner, BannerDraft, Payment, Place, PlaceDraft, PlaceUpdate, Job, JobStatus, Property, PropertyStatus, PlaceStats, PlaceStatus, StatKey, TrafficDay } from './types';
 
 // ---------- Dates (all in India time) ----------
@@ -531,4 +531,45 @@ export function useSearchLogs() {
     [items],
   );
   return { logs, loading, error, refresh };
+}
+
+// ---------- Paid owners ----------
+
+/** Every paid owner record (a handful of documents). */
+export function usePlaceOwners() {
+  const [state, setState] = useState<{ owners: Map<string, PlaceOwner>; error: string | null }>({ owners: new Map(), error: null });
+  useEffect(() => {
+    if (!db) return;
+    return onSnapshot(
+      collection(db, 'placeOwners'),
+      (snap) => setState({ owners: new Map(snap.docs.map((d) => [d.id, { ...(d.data() as Omit<PlaceOwner, 'id'>), id: d.id }])), error: null }),
+      (err) => setState({ owners: new Map(), error: err.message }),
+    );
+  }, []);
+  return state;
+}
+
+/** Whether the owner can sign in and manage the listing right now. */
+export const ownerActive = (o: PlaceOwner | undefined) => !!o && (!o.until || o.until.toMillis() > Date.now());
+
+/** Gives (or updates) owner access. `untilDay` is the last day (YYYY-MM-DD, IST), or '' for no end. */
+export async function savePlaceOwner(place: Place, d: { email: string; plan: OwnerPlan; untilDay: string }, isNew: boolean) {
+  const until = d.untilDay ? Timestamp.fromMillis(Date.parse(`${d.untilDay}T23:59:59+05:30`)) : null;
+  await setDoc(doc(db!, 'placeOwners', place.id), {
+    email: d.email.trim().toLowerCase(),
+    plan: d.plan,
+    until,
+    placeName: place.name,
+    updatedAt: serverTimestamp(),
+    ...(isNew ? { createdAt: serverTimestamp() } : {}),
+  }, { merge: true });
+}
+
+export async function removePlaceOwner(placeId: string) {
+  await deleteDoc(doc(db!, 'placeOwners', placeId));
+}
+
+/** Removes one gallery photo (admin moderation). */
+export async function removePlacePhoto(place: Place, url: string) {
+  await updateDoc(doc(db!, 'places', place.id), { photos: (place.photos ?? []).filter((p) => p !== url), updatedAt: serverTimestamp() });
 }

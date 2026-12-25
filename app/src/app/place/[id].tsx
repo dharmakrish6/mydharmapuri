@@ -1,5 +1,5 @@
 import { useEffect, type ComponentProps } from 'react';
-import { Linking, Platform, Share, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -186,6 +186,24 @@ export default function PlaceScreen() {
                 <Text style={[styles.body, { color: c.ink }]}>{place.howToReach}</Text>
               </Animated.View>
             )}
+            {!!place.photos?.length && (
+              <View style={styles.block}>
+                <Text style={[styles.blockTitle, { color: c.ink }]}>Photos</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+                  {place.photos.map((url, i) => (
+                    <PressableScale
+                      key={url}
+                      scaleTo={0.97}
+                      onPress={() => Linking.openURL(url)}
+                      style={[styles.photo, { borderColor: c.line }]}
+                      accessibilityLabel={`Photo ${i + 1} of ${place.name}`}
+                    >
+                      <Image source={url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+                    </PressableScale>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
             {jobs.some((j) => j.placeId === place.id) && (
               <View style={styles.block}>
                 <Text style={[styles.blockTitle, { color: c.ink }]}>Hiring now</Text>
@@ -267,6 +285,7 @@ function InfoRow({ icon, label, value, onPress, last }: {
 }
 
 const styles = StyleSheet.create({
+  photo: { width: 168, height: 126, borderRadius: 14, overflow: 'hidden', borderWidth: 1 },
   hero: { position: 'absolute', top: 0, left: 0, right: 0, height: HERO, overflow: 'hidden' },
   bar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, justifyContent: 'center', paddingHorizontal: 64 },
   barTitle: { color: '#fff', fontSize: 16, fontWeight: '800', textAlign: 'center' },

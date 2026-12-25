@@ -347,3 +347,7 @@ tr.details > td { background: color-mix(in srgb, var(--ink) 3%, transparent); }
 table.inner th { position: static; background: transparent; }
 .report-bar { flex: 1; height: 0.5rem; margin: 0 0.6rem; border-radius: 999px; background: color-mix(in srgb, var(--muted) 18%, transparent); overflow: hidden; }
 .report-bar > span { display: block; height: 100%; background: var(--leaf); border-radius: 999px; }
+.pill.ok { background: color-mix(in srgb, var(--leaf) 18%, transparent); color: var(--leaf); }
+.owner-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.6rem; }
+.owner-photos figure { margin: 0; display: grid; gap: 0.3rem; justify-items: center; }
+.owner-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 0.6rem; border: 1px solid var(--line); display: block; }

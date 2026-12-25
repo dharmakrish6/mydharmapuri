@@ -61,7 +61,8 @@ export function ListingPackages({ business }: { business: { name: string; taluk?
       </Grid>
       <Text style={[styles.note, { color: c.muted }]}>
         Payments are arranged on WhatsApp at {SALES_PHONE_LABEL}. Paid features start once your listing is approved
-        and payment is confirmed.
+        and payment is confirmed. Paid plans include My business: sign in at mydharmapuri.com/my-business to edit your
+        listing, add photos and see your analytics.
       </Text>
     </View>
   );
